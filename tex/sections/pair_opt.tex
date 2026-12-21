@@ -1,0 +1,28 @@
+\clearpage\subsection*{同一个梯度，三种优化器，各填一次学习率}\label{pair:opt}
+\pdfbookmark[2]{四维变八维，三种优化器的步长}{pairopt}
+回到两张卡片的线性网络。固定 $A,C$，从 $B=I$ 重新开始。令 $P=ah^\top/d$，则 $G_B=P$，且
+\[
+ Ph=a,\quad Ph'=a/2,\qquad
+ P=\frac a{\sqrt d}\left(\frac h{\sqrt d}\right)^\top .
+\]
+最后一个等式把 $P$ 写成两个单位向量的外积。唯一非零奇异值就是 1，所以精确 Muon 的极因子仍是 $P$。Adam 首步忽略 $\epsilon$ 与衰减，取符号后每个元素从 $\pm1/d$ 变成 $\pm1$，即 $dP$。
+
+\textbf{把表的最后两列遮住。} 若优化器交出的方向为 $U=sP$，训练卡片的预测改变 $-\eta_B s$。要让它仍然改变 $-0.2$，只需解一个乘法题 $\eta_B s=0.2$。
+\begin{center}\small
+\begin{tabular}{lcrr}\toprule
+更新规则 & $s$ & $d=4$ 的 $\eta_B$ & $d=8$ 的 $\eta_B$\\\midrule
+SGD & 1 & 0.2 & 0.2\\
+Adam 首步 & $d$ & 0.05 & 0.025\\
+Muon 原始极因子 & 1 & 0.2 & 0.2\\
+Muon 代码已乘 $0.2\sqrt d$ & $0.2\sqrt d$ & 0.5 & 0.35355\\\bottomrule
+\end{tabular}
+\end{center}
+逐行代回，四行的 $\Delta B$ 都等于 $-0.2P$。所以第一张从 0 变成 $-0.2$，第二张从 $-0.5$ 变成 $-0.6$。此处三个优化器能完全对齐，依赖单样本、秩一梯度、等幅符号和首步四个条件。
+
+\textbf{从手算回到 512 维代码。} 带形状因子的 Muon 从 4 到 8，步长乘 $1/\sqrt2$。从 512 到 4096，同样的推理给出
+\[
+ \eta_B^{\rm new}=3\times10^{-4}/\sqrt8\approx1.06\times10^{-4}.
+\]
+读出 $C$ 仍用直接存储的 AdamW，峰值除以 8，得到 $3.75\times10^{-5}$。输入层不变。这里只迁移倍率，窄模型峰值来自实际调参。
+
+\take{再问一次第二张卡片}{这次四行连第二张也一样，因为整块更新相同。换成非等幅输入或多个样本，匹配第一张的位移就未必足够。下面先把方阵换成长方形，最后在第~\pageref{go:lab} 页起用真实训练检验。}

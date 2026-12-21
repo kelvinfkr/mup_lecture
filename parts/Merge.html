@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8><title>课程文件合并</title>
+<style>body{font:18px/1.7 system-ui;background:#f2f6fb;color:#152f49;max-width:760px;margin:8vh auto;padding:20px}main{background:white;border-radius:16px;padding:32px}h1{margin:0}button,a{font:inherit;color:white;background:#1659a8;border-radius:8px;padding:8px 16px;border:none;cursor:pointer;display:inline-block;text-decoration:none}div{margin-top:14px}a{background:#04776a}small{color:#537088}</style>
+<main><h1>还原课程文件</h1><p>在新版 Chrome、Edge 或 Safari 中打开本页。选中一整组分卷，也可以同时选择几组。合并和校验都在本机完成。</p>
+<p>H · HTML 课件 · 23 份<br>P · 149 页原讲义 · 12 份<br>G · 417 页投影版 · 39 份<br>T · TeX 源码包 · 17 份</p>
+<input multiple type=file hidden id=pick><button onclick="pick.click()">选择分卷</button>
+<small>保留原文件名，无需排序</small><section id=out></section></main>
+<script>
+const groups={"H": [23, "Scale-Classroom.html", "0af62de1153aaa2c57dbadec6761499df7406a8cb405c39d7bec26698a3df2de"], "G": [39, "Scale-Classroom-Guide.pdf", "d5ebaaca5dbfec9d5183ceb6902f9e50b37c2a4b195095e629de568eaab148ca"], "P": [12, "Optimizers-2026-Scale.pdf", "d7df444bc64e8437a3e5e2f3ca277a7ceaa56a7ead51c727dd3c235c6d3d764f"], "T": [17, "Optimizers-2026-Scale-TeX.zip", "c3d62ba8b6917b5b32205d5a1f97d48bdac8c3ce099dcb0884c305ab1a68da24"]},urls=[];
+pick.onchange=async()=>{
+let fs=Array.from(pick.files);pick.value='';out.replaceChildren();urls.splice(0).forEach(u=>URL.revokeObjectURL(u))
+for(let [k,[n,name,hash]] of Object.entries(groups)){
+let a=Array.from({length:n},(_,i)=>k+'.zip.'+String(i+1).padStart(3,'0')),m=new Map(fs.map(f=>[f.name,f])),missing=a.filter(f=>!m.has(f));if(missing.length===n)continue;
+let p=document.createElement('div');out.append(p);p.textContent=k+'  正在校验…'
+if(missing.length){p.textContent='缺少 '+missing.join('、');continue}
+try{
+let z=new Blob(a.map(f=>m.get(f))),d=new DataView(await z.slice(0,30).arrayBuffer()),start=30+d.getUint16(26,true)+d.getUint16(28,true),data=z.slice(start,start+d.getUint32(18,true));
+let raw=await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+let h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');
+if(h!==hash)throw Error('校验失败');
+let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([raw],{type:'application/octet-stream'}));urls.push(link.href);link.download=name;link.textContent='保存 '+name;p.textContent='校验通过　';p.append(link)
+}catch(e){p.textContent=k+' 合并失败。请核对文件是否完整，或用新版 Chrome 打开本页。'}
+}
+if(!out.childElementCount)out.textContent='请选择以 H.zip.、P.zip. 、G.zip. 或 T.zip. 开头的分卷。'
+}
+</script>

@@ -1,0 +1,363 @@
+%========================================
+% Canonical 2026 Lecture Template Preamble
+% 课程：优化算法：从理论到大规模实践（2026版讲义模版）
+% 配套文档类：\documentclass[12pt, a4paper]{ctexart}
+% 编译引擎：XeLaTeX (latexmk -xelatex)
+%========================================
+
+%========================================
+% 宏包引入
+%========================================
+\usepackage[margin=2.5cm, headheight=15pt]{geometry}
+\usepackage{amsmath, amssymb, amsthm, mathtools, bm}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{tcolorbox}
+\usepackage{booktabs, array, longtable, multirow, tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{algorithm, algorithmic}
+\usepackage{listings}
+\usepackage{etoolbox}
+\usepackage{hyperref}
+
+%========================================
+% 超链接与绘图库配置
+%========================================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black,
+    citecolor=blue!60!black
+}
+
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween, groupplots}
+\usetikzlibrary{
+    arrows.meta,
+    positioning,
+    calc,
+    shapes,
+    shapes.geometric,
+    decorations.pathreplacing,
+    decorations.markings,
+    patterns
+}
+\tcbuselibrary{skins, breakable, xparse}
+
+%========================================
+% 代码高亮设置（2026版 lecture5 标准 Python 样式 + Unicode 等宽字体）
+%========================================
+\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont{DejaVu Sans Mono}[Scale=0.88]}{}
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue}\bfseries,
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    breaklines=true,
+    breakatwhitespace=true,
+    frame=single,
+    backgroundcolor=\color{gray!5},
+    tabsize=4,
+    showstringspaces=false,
+    columns=fullflexible
+}
+
+%========================================
+% 自定义调色板（2026 课程色系 + Polar Express 绘图色系）
+%========================================
+% 2026 课程主色系
+\definecolor{myblue}{RGB}{0, 102, 204}
+\definecolor{myred}{RGB}{204, 0, 0}
+\definecolor{mygreen}{RGB}{0, 153, 76}
+\definecolor{mypurple}{RGB}{128, 0, 128}
+\definecolor{myorange}{RGB}{255, 140, 0}
+\definecolor{gpugreen}{RGB}{118, 185, 0}
+
+% Polar Express / Newton-Schulz 绘图色系
+\definecolor{nsblue}{RGB}{31, 119, 180}
+\definecolor{peorange}{RGB}{255, 127, 14}
+\definecolor{jordanred}{RGB}{214, 39, 40}
+\definecolor{nsgreen}{RGB}{44, 160, 44}
+\definecolor{shadeblue}{RGB}{173, 216, 230}
+\definecolor{shadeorange}{RGB}{255, 200, 150}
+
+% norm.tex 兼容强调色
+\definecolor{defcolor}{RGB}{15, 110, 86}
+\definecolor{propcolor}{RGB}{83, 74, 183}
+\definecolor{remcolor}{RGB}{133, 79, 11}
+
+%========================================
+% 2026 主讲义 tcolorbox 环境（纯净中文标题，无裸 Emoji）
+%========================================
+% 板书环境
+\NewTColorBox{blackboard}{O{}}{
+    colback=gray!10,
+    colframe=black!70,
+    fonttitle=\bfseries,
+    title={#1},
+    boxrule=0.5mm,
+    sharp corners,
+    breakable
+}
+
+% 直觉与洞察
+\NewTColorBox{insight}{O{}}{
+    colback=yellow!10,
+    colframe=orange!60!black,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{直觉}{直觉：#1}},
+    breakable
+}
+
+% 核心结论
+\NewTColorBox{keypoint}{O{}}{
+    colback=myblue!5,
+    colframe=myblue,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{核心结论}{核心结论：#1}},
+    breakable
+}
+
+% 数学要点
+\NewTColorBox{mathbox}{O{}}{
+    colback=mygreen!5,
+    colframe=mygreen!70!black,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{数学要点}{数学要点：#1}},
+    breakable
+}
+
+% GPU视角
+\NewTColorBox{gpubox}{O{}}{
+    colback=gpugreen!10,
+    colframe=gpugreen!70!black,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{GPU视角}{GPU视角：#1}},
+    breakable
+}
+
+% 实验环境
+\NewTColorBox{experiment}{O{}}{
+    colback=mypurple!5,
+    colframe=mypurple,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{实验}{实验：#1}},
+    breakable
+}
+
+% 注意事项（兼容 lecture8 无参调用与带可选标题调用）
+\NewTColorBox{warning}{O{}}{
+    colback=red!5!white,
+    colframe=red!60!black,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{注意}{注意：#1}},
+    breakable
+}
+
+% 实用配方（兼容 lecture8 无参调用与带可选标题调用）
+\NewTColorBox{recipe}{O{}}{
+    colback=green!5!white,
+    colframe=green!50!black,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{实用配方}{实用配方：#1}},
+    breakable
+}
+
+%========================================
+% 2026 源讲义兼容环境别名（统一 2026 视觉风格）
+%========================================
+% lecture8.tex: keyinsight（支持无参或可选标题）
+\NewTColorBox{keyinsight}{O{}}{
+    colback=myblue!5,
+    colframe=myblue!80!black,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{关键洞察}{关键洞察：#1}},
+    breakable
+}
+
+% lecture7.tex: insightbox（支持无参或可选标题）
+\NewTColorBox{insightbox}{O{}}{
+    colback=yellow!10,
+    colframe=orange!60!black,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{直觉：核心洞察}{直觉：#1}},
+    left=6pt,
+    right=6pt,
+    top=4pt,
+    bottom=4pt,
+    breakable
+}
+
+% norm.tex: defbox / propbox / rembox（左竖线样式，无参时不显示空标题栏）
+\NewTColorBox{defbox}{O{}}{
+    enhanced,
+    breakable,
+    colback=gray!5,
+    colframe=defcolor,
+    boxrule=0pt,
+    leftrule=2.5pt,
+    sharp corners,
+    left=10pt,
+    right=10pt,
+    top=6pt,
+    bottom=6pt,
+    fonttitle=\bfseries,
+    title={#1}
+}
+
+\NewTColorBox{propbox}{O{}}{
+    enhanced,
+    breakable,
+    colback=gray!5,
+    colframe=propcolor,
+    boxrule=0pt,
+    leftrule=2.5pt,
+    sharp corners,
+    left=10pt,
+    right=10pt,
+    top=6pt,
+    bottom=6pt,
+    fonttitle=\bfseries,
+    title={#1}
+}
+
+\NewTColorBox{rembox}{O{}}{
+    enhanced,
+    breakable,
+    colback=gray!5,
+    colframe=remcolor,
+    boxrule=0pt,
+    leftrule=2.5pt,
+    sharp corners,
+    left=10pt,
+    right=10pt,
+    top=6pt,
+    bottom=6pt,
+    fonttitle=\bfseries,
+    title={#1}
+}
+
+% 习题与提示环境（兼容 exercise5.tex / exercise7.tex）
+\NewTColorBox{problem}{O{}}{
+    colback=gray!4,
+    colframe=myblue!70!black,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{习题}{习题：#1}},
+    breakable
+}
+
+\NewTColorBox{hint}{O{}}{
+    colback=yellow!5,
+    colframe=orange!50!black,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{提示}{提示：#1}},
+    breakable
+}
+
+\NewTColorBox{hintbox}{O{}}{
+    colback=mygreen!4,
+    colframe=mygreen!60!black,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{提示}{提示：#1}},
+    left=6pt,
+    right=6pt,
+    top=4pt,
+    bottom=4pt,
+    breakable
+}
+
+\NewTColorBox{thinkbox}{O{}}{
+    colback=myorange!6,
+    colframe=myorange!70!black,
+    fonttitle=\bfseries,
+    title={\ifstrempty{#1}{思考}{思考：#1}},
+    left=6pt,
+    right=6pt,
+    top=4pt,
+    bottom=4pt,
+    breakable
+}
+
+%========================================
+% 定理类环境
+%========================================
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{corollary}[theorem]{推论}
+
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{例}
+\newtheorem{exercise}[theorem]{练习}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{注}
+
+%========================================
+% 标准化数学宏
+%========================================
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\RMS}{\mathrm{RMS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\Frob}{\mathrm{F}}
+\newcommand{\nuc}{\ast}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\sign}{\operatorname{sign}}
+\newcommand{\msign}{\operatorname{msign}}
+\newcommand{\mcsgn}{\operatorname{mcsgn}}
+\newcommand{\bigT}{\Theta}
+\newcommand{\inner}[2]{\langle #1, #2 \rangle}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+% PDF 书签回退定义（消除 hyperref 对自定义数学宏的 Token 警告）
+\pdfstringdefDisableCommands{%
+    \def\R{R}%
+    \def\E{E}%
+    \def\Var{Var}%
+    \def\RMS{RMS}%
+    \def\op{op}%
+    \def\Frob{F}%
+    \def\nuc{*}%
+    \def\tr{tr}%
+    \def\diag{diag}%
+    \def\rank{rank}%
+    \def\sign{sign}%
+    \def\msign{msign}%
+    \def\mcsgn{mcsgn}%
+    \def\bigT{Θ}%
+    \def\inner#1#2{<#1,#2>}%
+    \def\argmin{argmin}%
+    \def\argmax{argmax}%
+}
+
+%========================================
+% Newton-Schulz 递归复合 PGFMath 宏（polar_muon.tex）
+%========================================
+\pgfmathdeclarefunction{ns3}{1}{%
+    \pgfmathparse{1.5*#1 - 0.5*(#1)^3}%
+}
+\pgfmathdeclarefunction{ns5}{1}{%
+    \pgfmathparse{1.875*#1 - 1.25*(#1)^3 + 0.375*(#1)^5}%
+}
+
+%========================================
+% 页眉页脚设置（2026 Family A 标准）
+%========================================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{优化算法：从理论到大规模实践}
+\fancyhead[R]{专题讲义：Warmup、统一范数优化器框架与 Muon}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}

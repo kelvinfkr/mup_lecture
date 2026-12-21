@@ -1,0 +1,165 @@
+\section{回查旧配置：方向 RMS 为什么常取 0.2？}\label{sec:p5-adamw-states}
+% ============================================================
+
+\subsection{更新规则}\label{sec:p5-adamw-rules}
+
+先单独考察旧代码。把 $W,U$ 展平为 $\bm\theta,\bm u$，AdamW 逐坐标计算
+\begin{align}
+\bm{m}_t &= \beta_1 \bm{m}_{t-1} + (1-\beta_1)\bm{g}_t \label{eq:p5-adamw-m} \\
+\bm{v}_t &= \beta_2 \bm{v}_{t-1} + (1-\beta_2)\bm{g}_t^2 \label{eq:p5-adamw-v} \\
+\bm{u}_t &= \frac{\bm{m}_t/(1-\beta_1^t)}{\sqrt{\bm{v}_t/(1-\beta_2^t)}+\epsilon} \label{eq:p5-adamw-u} \\
+\bm{\theta}_t &= \bm{\theta}_{t-1} - \eta\bigl(\bm{u}_t + \lambda\bm{\theta}_{t-1}\bigr) \label{eq:p5-adamw-theta}
+\end{align}
+
+所有乘除、平方、开方均为逐元素（Hadamard）运算。$t\to\infty$ 时 bias correction 可以忽略（$\beta_1^t, \beta_2^t \to 0$）。
+
+\tryit{两步就能看出动量的作用}{取 $\beta_1=0.9,\beta_2=0.95$，一个坐标的两次梯度为 $2,-2$。从零开始，忽略 $\epsilon$。首步修正后 $u_1=1$，第二步修正后的二阶矩仍是 $4$，一阶矩为 $2(0.9-1)/1.9$，故 $u_2=-1/19$。若两步同号则 $u_2=1$。把这两种坐标放在同一个向量里，便能看出逐坐标归一化仍然保留了时间信息。}
+
+\subsection{先用纯噪声建立标尺}
+若每个坐标都是独立的高斯噪声，学习器没有可以持续追踪的方向。先跑一组对照，再用等比数列估计输出。
+\begin{lstlisting}
+import numpy as np
+
+N, T = 10000, 2000
+beta1, beta2 = 0.9, 0.95
+np.random.seed(42)
+m, v = 0, 0
+for t in range(1, T + 1):
+    g = np.random.randn(N)
+    m = beta1 * m + (1 - beta1) * g
+    v = beta2 * v + (1 - beta2) * g**2
+    u = m / v**0.5
+
+rms = (u**2).mean()**0.5
+print(rms)
+\end{lstlisting}
+固定种子 42，最后一步跨坐标 RMS 约为 $0.22772$。代码在第 2000 步读数，此时两项偏差修正均可忽略。若改用 $g_t\equiv1$，则经偏差修正后的 $u_t$ 约为 1。由此可知 $0.2$ 只是一类梯度序列的标尺。下文假设每个坐标在时间上独立同分布，随后再放松独立条件。
+
+\section{一步写入多大：更新均方根的平均场推导}\label{sec:p5-update-rms}
+% ============================================================
+
+\subsection{核心技巧：平均场分离期望}\label{sec:p5-meanfield-trick}
+
+$t\to\infty, \epsilon\to 0$ 的稳态下 $\bm{u}_t = \bm{m}_t/\sqrt{\bm{v}_t}$。我们要算 $\E[\bm{u}_t^2]$，做如下\textbf{平均场近似}：
+\begin{equation}
+\E\!\left[\frac{\bm{m}_t^2}{\bm{v}_t}\right] \approx \frac{\E[\bm{m}_t^2]}{\E[\bm{v}_t]}.
+\label{eq:p5-meanfield}
+\end{equation}
+
+\begin{remark}
+当分母波动很小且远离零时，可把它冻结在均值附近。若梯度稀疏或早期二阶矩剧烈变化，此近似可能失效。以下梯度按时间独立同分布，所有平方和除法先逐坐标计算。
+\end{remark}
+
+设 $\E[\bm{g}] = \bm{\mu}$，$\Var[\bm{g}] = \bm{\sigma}^2$，故 $\E[\bm{g}^2] = \bm{\mu}^2 + \bm{\sigma}^2$。
+
+\subsection{分母的计算}\label{sec:p5-denom}
+
+\begin{align}
+\E[\bm{v}_t]
+&= (1-\beta_2) \sum_{i=1}^{t} \beta_2^{t-i}\, \E[\bm{g}_i^2] \notag \\
+&= (1-\beta_2)(\bm{\mu}^2 + \bm{\sigma}^2) \sum_{i=1}^{t} \beta_2^{t-i} \notag \\
+&= (1 - \beta_2^t)(\bm{\mu}^2 + \bm{\sigma}^2) \notag \\
+&\xrightarrow{t \to \infty} \bm{\mu}^2 + \bm{\sigma}^2.
+\label{eq:p5-Ev}
+\end{align}
+
+\subsection{分子的计算}\label{sec:p5-numer}
+
+利用 $\E[\bm{m}_t^2] = \E[\bm{m}_t]^2 + \Var[\bm{m}_t]$：
+
+\textbf{均值部分}（同样 EMA 几何级数）：$\E[\bm{m}_t] \to \bm{\mu}$。
+
+\textbf{方差部分}（独立项的方差相加，系数取平方）：
+\begin{align}
+\Var[\bm{m}_t]
+&= (1-\beta_1)^2 \sum_{i=1}^{t} \beta_1^{2(t-i)}\, \bm{\sigma}^2 \notag \\
+&= (1-\beta_1)^2 \cdot \frac{1 - \beta_1^{2t}}{1 - \beta_1^2}\, \bm{\sigma}^2 \notag \\
+&\xrightarrow{t \to \infty} \frac{(1-\beta_1)^2}{1-\beta_1^2}\, \bm{\sigma}^2
+= \frac{1-\beta_1}{1+\beta_1}\, \bm{\sigma}^2.
+\label{eq:p5-Varm}
+\end{align}
+
+合并：
+\begin{equation}\label{eq:p5-Em2}
+\E[\bm{m}_t^2] \approx \bm{\mu}^2 + \frac{1-\beta_1}{1+\beta_1}\, \bm{\sigma}^2.
+\end{equation}
+
+\subsection{主结果：Update RMS 渐近公式}\label{sec:p5-urms-main}
+
+设 $d$ 个坐标都满足 $\mu_i^2+\sigma_i^2>0$，令 $c=(1-\beta_1)/(1+\beta_1)$。先对每一维应用式~\eqref{eq:p5-meanfield}，再对全部坐标求平均，得到
+\begin{equation}\label{eq:p5-urms-general}
+\mathbb E\|\bm u_t\|_{\RMS}^2\approx\frac1d\sum_{i=1}^d
+\frac{\mu_i^2+c\sigma_i^2}{\mu_i^2+\sigma_i^2}.
+\end{equation}
+一般不能把比值的平均换成总和的比值。零均值时各项相同，若各维足够分散，可进一步用均值估计观测 RMS。
+
+\begin{theorem}[零均值时的更新尺度]\label{thm:p5-urms-zero}
+在上述独立、稳态、分母集中和跨坐标自平均假设下，取 $\mu_i=0,\sigma_i^2>0$，则
+\begin{equation}\label{eq:p5-urms-zero}
+\|\bm{u}_t\|_\RMS \approx \sqrt{\frac{1-\beta_1}{1+\beta_1}}.
+\end{equation}
+特别地，代入 $\beta_1 = 0.9$：$\|\bm{u}_t\|_\RMS \approx \sqrt{0.1/1.9} \approx 0.2294$。
+\end{theorem}
+
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+\toprule
+$\beta_1$&0&0.5&0.9&0.95&0.99\\\midrule
+预测的稳态 RMS&1&0.5774&0.2294&0.1601&0.0709\\\bottomrule
+\end{tabular}
+\end{center}
+分母近似掩盖了 $\beta_2$ 的影响。若 $g$ 是零均值高斯，$\Var(g^2)=2\sigma^4$，由相同等比求和可得
+\[
+ \frac{\sqrt{\Var(v)}}{\E v}=\sqrt{\frac{2(1-\beta_2)}{1+\beta_2}}.
+\]
+取 $0.95$ 时约为 $0.226$，并未消失。另一个隐患是 $m$ 和 $v$ 共用样本，故二者一般不独立。实践中应当把程序实测量与近似公式并列。
+\subsection{梯度连续同向时会怎样？}
+令 $g_t$ 零均值，$\E g_tg_{t-k}=\sigma^2\rho^{|k|}$，$|\rho|<1$。写 $b=\beta_1$，将 $m_t$ 展成无穷级数。主对角线对应同一个样本，不同时间差 $k$ 各有两条副对角线：
+\begin{align}
+\frac{\E m_t^2}{\sigma^2}
+&=(1-b)^2\sum_{i,j\ge0}b^{i+j}\rho^{|i-j|}\\
+&=\frac{1-b}{1+b}\left(1+2\sum_{k\ge1}(b\rho)^k\right)
+=\frac{1-b}{1+b}\frac{1+b\rho}{1-b\rho}.
+\end{align}
+冻结分母时，若 $b=0.9$，$\rho$ 从 $0$ 变到 $0.8$，更新 RMS 从 $0.229$ 升至约 $0.569$。当 $\rho=-0.8$ 时仅约 $0.093$。同样的单步方差，导致六倍左右的更新幅度差。测量一个层的 RMS 时应同时记录方向自相关。
+
+\section{连续写入后，权重的均方根有多大？}\label{sec:p5-weight-rms}
+% ============================================================
+
+\subsection{关键视角转换：Weight Decay 是 Update 的 EMA}\label{sec:p5-wd-ema}
+
+令 $\beta_3 \triangleq 1 - \eta\lambda$，AdamW 的权重更新 \eqref{eq:p5-adamw-theta} 可精确改写为：
+\begin{equation}
+\bm{\theta}_t = \beta_3 \bm{\theta}_{t-1} + (1-\beta_3)\!\left(-\frac{\bm{u}_t}{\lambda}\right).
+\label{eq:p5-theta-ema}
+\end{equation}
+
+
+这里假设 $\lambda>0$ 且 $0<\eta\lambda<1$。若每一步都把权重往同一方向写入，旧信息随 $a=1-\eta\lambda$ 指数衰减。若方向来回变化，稳态尺度取决于这些变化在多长时间内互相抵消。
+\subsection{保留跨步相关的二阶矩}\label{sec:p5-wrms-refined}
+
+为何在更新正相关时忽略交叉项会低估权重尺度？考虑单坐标更新 $\theta_t=a\theta_{t-1}-\eta u_t$，其中 $a=1-\eta\lambda\in(0,1)$。若 $u_t$ 为零均值平稳过程，记 $\gamma_k=\mathbb E[u_tu_{t-k}]$。由几何级数逐项展开，
+\begin{align}
+\theta_t&=a^t\theta_0-\eta\sum_{j=0}^{t-1}a^ju_{t-j},\label{eq:p5-theta-general}\\
+\lim_{t\to\infty}\mathbb E\theta_t^2
+ &=\frac{\eta^2}{1-a^2}\left(\gamma_0+2\sum_{k=1}^{\infty}a^k\gamma_k\right).\label{eq:theta-cov}
+\end{align}
+第一项来自对角线，滞后 $k$ 的两条副对角线各贡献 $\eta^2 a^k\gamma_k/(1-a^2)$。时间相关性不会因参数维度增加就自动消失。
+\begin{theorem}[冻结二阶矩时的稳态二阶矩]\label{thm:p5-theta-main}
+若 $u_t=b u_{t-1}+(1-b)z_t$，其中 $0\le b<1$，$z_t$ 独立同分布、均值为零、方差为一，则 $\gamma_k=b^k(1-b)/(1+b)$。代入上式得
+\begin{equation}\label{eq:p5-theta-main}
+\lim_{t\to\infty}\mathbb E\theta_t^2
+=\frac{\eta^2}{1-a^2}\frac{1-b}{1+b}\frac{1+ab}{1-ab}
+\sim\frac{\eta}{2\lambda}.
+\end{equation}
+最后一步要求 $b$ 固定、$\eta\lambda\to0$。先求稳态，再取小步长极限。将其开方得到均方根近似。
+\end{theorem}
+\subsection{有限训练预算与两个特例}\label{sec:p5-wrms-general}
+若 $\theta_0$ 固定，$u_t$ 的均值为 $m$，则 $\mathbb E\theta_t=a^t\theta_0-(1-a^t)m/\lambda$。计算二阶矩还需加上方差，不能丢掉初值与均值的交叉项。在预热、平台、衰减（WSD）调度中取 $a_s=1-\eta_s\lambda$，第 $j$ 步更新在末步的系数为 $-\eta_j\prod_{s=j+1}^T a_s$，不满足恒步长稳态假设。
+\begin{example}[无衰减]\label{ex:p5-no-wd}
+若 $\lambda=0$ 且 $u_t$ 是独立零均值单位方差噪声，则 $\mathbb E\theta_t^2=\theta_0^2+t\eta^2$。若更新有持续均值，均值还会线性漂移。
+\end{example}
+\begin{example}[SignSGDM]\label{ex:p5-signsgdm}
+令 $u_t=\sign(m_t)$。连续对称分布下 $\gamma_0=1$，但取符号后自相关通常已改变。只有额外假设符号过程的 $\gamma_k=b^k$ 时，才能在小步长下得到 $\sqrt{(1+b)/(1-b)}$ 的放大倍数。应当测量符号序列的滞后相关再使用式~\eqref{eq:theta-cov}。
+\end{example}
+

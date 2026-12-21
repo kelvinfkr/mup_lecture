@@ -1,0 +1,132 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>两张卡片，一次更新 · Muon 与 μP 互动课堂</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#152942;color:#142f48;font:20px/1.52 'Noto Sans CJK SC','Microsoft YaHei',sans-serif;--b:#2456b0;--a:#087971;--o:#c35325;--l:#d4e0e8;--bg:#f4f7fa}#deck{width:1280px;height:720px;position:fixed;left:50%;top:50%;transform-origin:center;background:#fff;display:grid;grid-template-rows:62px 94px 1fr 62px;overflow:hidden}header,footer,.row,.opts,.line,.stats,.btns{display:flex;align-items:center;gap:13px}header,footer{padding:0 43px;justify-content:space-between;border-bottom:1px solid var(--l)}.logo{width:35px;height:35px;background:linear-gradient(115deg,#2053ad 42%,#fff 43% 50%,#07857f 51%);border-radius:8px}header{font-size:18px}header b{letter-spacing:1px}small,.hint,.page{font-size:16px;color:#526a80}button,select,input{font:inherit;color:inherit;cursor:pointer}button,select{border:1px solid #ccdae5;background:white;border-radius:9px;padding:8px 16px;font-weight:500}button:hover,select:hover{border-color:var(--b);color:var(--b);background:#f1f6ff}button:disabled{opacity:.38;cursor:default}button.on,.primary{background:var(--b);border-color:var(--b);color:white}.primary:hover,button.on:hover{color:#fff;background:#1b4689}.primary{padding:11px 27px}header button,header select,footer button{font-size:16px;padding:7px 12px}.page{color:var(--b);font-weight:bold}.title{padding:12px 44px 0}h1{font-size:36px;line-height:1.3;margin:0 0 5px;font-weight:750;letter-spacing:.4px}#sub{font-size:19px;color:#4a647e}main{padding:9px 44px 14px;display:flex;flex-direction:column;gap:12px;min-height:0}footer{border-bottom:0;border-top:1px solid var(--l);background:#fbfdff}#tabs{display:flex;gap:4px}#tabs button{border:none;font-size:15px;padding:8px 10px;background:transparent}#tabs .on{background:#dfebff;color:var(--b);font-weight:bold}.row{gap:25px;flex:1;min-height:0;align-items:stretch}.box{flex:1;padding:15px 22px;border:1px solid var(--l);border-radius:16px;background:var(--bg);min-width:0;position:relative}.plain{background:#fff}.narrow{flex:.54}.box h3{font-size:18px;font-weight:600;color:#405f78;margin:0 0 11px}.formula{font:29px/1.5 Georgia,'Noto Serif CJK SC',serif;font-variant-numeric:tabular-nums}.num{font:600 50px/1.3 Georgia,serif;font-variant-numeric:tabular-nums}.blue{color:var(--b)}.orange{color:var(--o)}.green{color:var(--a)}.opts{flex-wrap:wrap;font-size:18px;gap:9px}.line{justify-content:space-between}.foot{padding:13px 21px;border-left:5px solid var(--a);background:#eaf6f3;border-radius:3px 10px 10px 3px;color:#075d57;font-size:20px}.center{text-align:center}.mid{display:flex;flex-direction:column;justify-content:center;gap:11px}.cells{display:flex;gap:8px;align-items:center;justify-content:center}.cell{width:72px;height:60px;border-radius:9px;display:grid;place-items:center;background:#e0ebff;color:#2358ab;font:600 30px Georgia;animation:arrive .32s backwards}.neg{background:#ffe9da;color:#b84c22}.zero{background:#e6edf3;color:#667e91}.vec{min-width:75px;font-size:20px;font-weight:600}.stats>div{flex:1}.stats{gap:26px}.metric{border-left:3px solid #adc6ea;padding-left:16px}.metric b{font:600 33px/1.4 Georgia;color:#1f52a3;display:block}.metric small{display:block}.sep{height:1px;background:var(--l);margin:16px 0}svg{display:block;width:100%;overflow:visible}svg text{font:16px 'Noto Sans CJK SC',sans-serif;fill:#36536a}.bar{height:30px;background:#e3e9f3;border-radius:7px;overflow:hidden}.bar div{height:100%;border-radius:7px;background:#3467c6;transition:width .6s}.pivot{border-left:2px solid #a1b1c5;border-right:2px solid #a1b1c5;padding:4px 12px}.pill{font-size:17px;font-weight:600;background:#e7effb;color:#2257aa;padding:4px 12px;border-radius:7px}input[type=range]{accent-color:var(--b);width:235px;vertical-align:middle}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:center;padding:10px 6px;border-bottom:1px solid var(--l)}th{font-size:17px;color:#577087}tr:last-child td{border:none}tr.sel{color:#144fa4;background:#deebff}dialog{width:780px;color:inherit;border:none;box-shadow:0 20px 60px #0124;border-radius:18px;padding:30px 36px;font-size:20px;max-height:92vh}dialog::backdrop{background:#102b48a1}dialog p{margin:12px 0 23px}dialog h3{margin:0}#print{display:none}canvas{display:block;background:#fff}sup,sub{font-size:.68em}button:focus-visible{outline:3px solid #da7d31}.mini{font-size:17px}.digit{font:700 23px Georgia;color:#2456b0}.plot{flex:1;display:grid;place-items:center;background:#f8fafc;border:1px solid var(--l);border-radius:15px;padding:6px;min-width:0}#progress{height:4px;background:#2456b0;position:absolute;bottom:0;transition:width .35s}@keyframes arrive{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@page{size:A4;margin:15mm 17mm}
+@media print{body{background:white;font-size:11pt;color:#142f48}#deck,dialog{display:none!important}#print{display:block}section{break-after:page}section:last-child{break-after:auto}section h2{font-size:20pt;margin:4mm 0;border-bottom:2px solid #2456b0;padding-bottom:3mm}section h3{color:#1952a1;margin:3.8mm 0 1mm}section p{margin:1mm 0 2mm}section .formula{font-size:15pt}section th{font-size:11pt}section td,section th{padding:2mm}section .blank{height:10mm;border-bottom:1px solid #a3b8c9}body.only section:not(:last-child){display:none}}
+</style>
+<div id="deck"><header><div class="btns"><span class="logo"></span><b>优化算法</b><span style="color:#a4b5c5">/</span> 两张卡片，一次更新</div><div class="btns"><span class="page" id="pages"></span><button onclick="notes()">讲课提示 T</button><button onclick="sheet()">打印填空纸</button><button onclick="full()">全屏 F</button></div></header>
+<div class="title"><h1 id="question"></h1><div id="sub"></div></div><main id="stage"></main>
+<footer><div class="btns"><button id="prev" onclick="go(i-1)">←</button><span class="digit" id="index"></span></div><div id="tabs"></div><button class="primary" id="next" onclick="go(i+1)">下一幕 →</button></footer><div id="progress"></div><dialog id="help"></dialog></div><article id="print"></article>
+<script>
+const D=__DATA__,weights=new Int16Array(Uint8Array.from(atob(D.w),a=>a.charCodeAt(0)).buffer),$=id=>document.getElementById(id)
+const lessons=[
+['开场','1、6–9','输入翻倍，每个权重还加 0.05 吗？','先把模型缩成一个输出。输入全是 1，让学生先约定希望保持的量。','0–6','Δy = Δwᵀx。四个 0.05 加起来是 0.20。','先让全班报八维答案，再按「后四项反号」。追问为什么每个元素绝对值没变，输出却回到零。','讲义第 6–9 页直接投影代码。只圈学习率与方向乘子的乘积，暂不展开动量推导。'],
+['注意力','33–35','同一个内积，为什么会得到 1 和 0.5？','四个候选中，一个键与查询相关，另外三个正交。先固定候选，再分别改变尺度和数量。','6–13','xᵀz = 1 + 1 + 1 − 1 = 2。左边写 2/√4，右边写 2/4。','请四位同学各认领一个坐标，报出乘积。让他们猜两端同时翻倍，分差会乘二还是乘四。','用 16 个候选对照。增加背景会分走概率，乘大 Q、K 会放大分差。注意这里所有背景分数都固定为零。'],
+['两张卡片','45–48','第二张卡片没参加训练，预测会变吗？','ξ₁、ξ₂ 分别取 A 的第一列和第二列。B 从单位阵开始，读出 C = aᵀ/4。','13–22','a = (1, −1, 1, −1)ᵀ，f₁ = 0，f₂ = −0.5。只给第一张标签 −1。','让四位同学把同号记为 +1，异号记为 −1。先不说更新哪一层，投票后再揭开条件。','把三种猜测都留在黑板上。有人问「改哪一层」就让他解释为什么需要这个条件。'],
+['配对','47–58','每列的直方图都没变，相关性会变吗？','同一层 W 和 ReLU 产生两列响应。交换神经元的位置，看逐坐标乘积如何改变。','22–31','q = Σᵢ hᵢkᵢ / d。手写第三行的 2 × 1。','请第二、三位同学只交换右手的数字，再让左右手一起换。看两列数字相同，配对方式却不同。','用这一步解释 Tensor Programs 要保留同一坐标的联合分布。投影条件高斯推导，手写 xᵀWᵀWx = ‖Wx‖²。'],
+['改哪一层','60–61、78–79','同样让第一张下降 0.2，第二张会去哪？','每次从同一个初值出发，只放开一个参数组。三组的训练损失都从 0.50 降到 0.32。','31–44','δ = a/4，G_B = δhᵀ，ΔB = −0.2 G_B。只写第一行，再右乘两张卡片。','先不点揭晓。半班算 A，半班算 B。让两边同时举手表示第二张动没动，再逐层播放。','只改 A，另一列没动。只改 B 或 C，第二张都到 −0.6。把观察点换成反向向量，让学生口答变化的符号。'],
+['特征学习','69–74','预测还在变，特征一定在变吗？','真实训练回放 · 种子 0 · 512 个神经元。目标只依赖 x₁，两个网络和冻结初始核从相同预测出发。','44–57','K₀ 固定，误差仍能变。写下「预测变化」和「隐藏激活变化」两行。','先在第 0 步看第 5 个神经元。拖到 10 步暂停，再到 200 步。换到第 7 个，判断单个神经元能否代表整层。','对照第 69 页同一对卡片的一步推导。这里换了二维任务与成对随机初值。折线是 x₂ = 0 的切片，12 个种子的均值见第 73 页。'],
+['学习率','79–86','同一个梯度，为什么三种步长都对？','回到线性卡片。只更新 B，要求第一张的预测减少 0.2。Adam 取首步，Muon 取精确极因子。','57–71','P = ahᵀ/d，Ph = a，Ph′ = a/2。若 U = sP，就解 η_Bs = 0.2。','先让三组分别负责 SGD、Adam、Muon。宽度从 4 到 8，先填纸再揭晓。最后让 Muon 组检查代码里有没有形状乘子。','学生若说 Muon 必须降学习率，切到原始极因子一行。这里对齐整个矩阵依赖等幅秩一首步。'],
+['实测','101–103','窄模型选出的点，能踩中宽模型的谷底吗？','Colab T4 实测 · 720 次训练 · 每点取三个种子的均值。先选 32 维，再揭开宽模型。','71–79','R = 直接迁移测试误差 / 重调测试误差。','先选 Adam SP，锁定虚线后揭开 1024 维。再切到 Adam μP 和 Muon μP。让学生分别找最稳的迁移和最低的绝对误差。','谷底由验证集选出，代价在独立测试集上评估。这里是固定任务的有限网格实验。'],
+['迁移','105–106、118–119','把一张 512 维的配置表带到 4096 维','隐藏方阵用带形状乘子的 Muon，输入和独立读出用 AdamW。基准峰值均取 0.0003。','79–86','宽度比 r = 8，层数比为 4。三个峰值倍率为 1、1/√8、1/8。','让一位同学换宽度，另一位只加深。先检查哪几行不能跟着变，再让两位同时改。','支路乘子采用讲义 α = 1 的候选，保持每头 64 维。表中是启动搜索的配置，不能把它当成实测最优。'],
+['叠加','123–133','两个神经元，能自己排出五边形吗？','同一个初值、五个输入特征。只改出现概率，观察二维编码矩阵的五个列向量。','86–90','单个数 u = s − t。两个开关同时打开，读回什么？','先播训练，再换随机种子。请学生猜什么情况下模型宁可放弃一个方向，也要把其他方向隔开。','退出题：把第二张改成 −h，只更新 B，预测向哪边变？答案是增加 0.2。时间紧可把几何实验留作课后。']]
+let i=0,frameNo=0,timer=null,mode=0,show=false,unit=5,wid=5,deep=2,seed=1,mask=0
+const ink='#173957',blue='#2456b0',teal='#087971',orange='#ce5626',gray='#c4d2df'
+const x=[1,1,-1,-1],z=[1,1,-1,1],a=[1,-1,1,-1]
+function fit(){$('deck').style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1280,innerHeight/720)+')'}
+onresize=fit;fit()
+document.addEventListener('keydown',e=>{if(e.key===' '&&document.activeElement.tagName==='BUTTON')document.activeElement.blur()})
+const fmt=(n,k=3)=>Number(n.toFixed(k)).toString().replace('-','−')
+function btn(t,fn,on=false){return `<button class="${on?'on':''}" onclick="${fn}">${t}</button>`}
+function group(labels,v=mode,fn='mode'){return `<div class="opts">${labels.map((t,j)=>btn(t,fn+'='+j+';draw()',j===v)).join('')}</div>`}
+function box(t,b,c=''){return `<div class="box ${c}"><h3>${t}</h3>${b}</div>`}
+function foot(t){return `<div class="foot">${t}</div>`}
+const cells=(title,ns)=>`<div class="cells"><div class="vec">${title}</div>${ns.map((n,j)=>`<div class="cell ${n<0?'neg':n===0?'zero':''}" style="animation-delay:${j*.05}s">${n>0?'+':''}${fmt(n)}</div>`).join('')}</div>`
+function met(t,n){return `<div class="metric"><small>${t}</small><b>${n}</b></div>`}
+const stats=(...arr)=>'<div class="stats">'+arr.map(v=>met(...v)).join('')+'</div>'
+const table=(h,rs,sel=-1)=>'<table><tr>'+h.map(t=>'<th>'+t+'</th>').join('')+'</tr>'+rs.map((r,j)=>`<tr class="${j===sel?'sel':''}">${r.map(v=>'<td>'+v+'</td>').join('')}</tr>`).join('')+'</table>'
+const row=(...vs)=>'<div class="row">'+vs.join('')+'</div>'
+const svg=(w,h,c)=>`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${c}</svg>`
+const line=(x,y,X,Y,c=gray,w=1,d='')=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${d}"/>`
+const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
+const text=(x,y,v,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}">${v}</text>`
+function go(j){stop();i=Math.max(0,Math.min(9,j));mode=frameNo=mask=0;show=false;wid=5;deep=2;unit=5;seed=1;draw()}
+function stop(){clearInterval(timer);timer=null}
+function draw(){
+const L=lessons[i];$('pages').textContent='讲义  '+L[1]+' 页';$('question').textContent=L[2];$('sub').textContent=L[3];$('index').textContent=String(i+1).padStart(2,'0')+' / 10'
+$('tabs').innerHTML=lessons.map((q,j)=>btn(q[0],'go('+j+')',i===j)).join('');$('prev').disabled=i===0;$('next').textContent=i===9?'回到开头':'下一幕 →';$('next').onclick=()=>go((i+1)%10);$('progress').style.width=(i+1)*10+'%'
+let s=''
+if(i===0){
+const n=mode?8:4,delta=mode>=2?.025:.05,ns=Array.from({length:n},(_,j)=>j>=4&&mode===3?-delta:delta),sum=ns.reduce((a,b)=>a+b)
+s=group(['四维起点','复制成八维','每项减半','后四项反号'])+row(box('每一项对输出的贡献',cells('Δwᵢ xᵢ',ns)+'<div class="sep"></div>'+svg(785,105,ns.map((v,j)=>line(431+(j-(n-1)/2)*40,0,431,64,v>0?blue:orange,2)+dot(431+(j-(n-1)/2)*40,0,5,v>0?blue:orange)).join('')+dot(431,64,8,ink)+text(431,99,'沿输入维度相加')),'mid'),box('这一步，输出变了多少？',`<div class="num blue">${fmt(sum,3)}</div><div class="formula">Δy = Δwᵀx</div><div class="hint">输入维数 ${n}　·　每项绝对值 ${delta}</div>`,'mid narrow plain'))+foot(['先猜一猜，若复制成八维，想保留 0.20，每一项该写多少？','项数加倍，每项不变，同向的总和也加倍。','把每项减半，输出回到原来的 0.20。再想想，方向变了呢？','八项的绝对值完全相同。换掉四个符号，总和就成了零。'][mode])
+}
+if(i===1){
+const r=[1,2,1,2][mode],N=mode>1?16:4,g=r*r,p=Math.exp(g)/(Math.exp(g)+N-1)
+s=group(['4 个键','Q、K 都翻倍','只增加到 16 个键','两项同时改变'])+row(box('先算原始两列，再乘尺度',cells('x',x)+cells('z',z)+cells('乘积',x.map((n,k)=>n*z[k]))+`<div class="center formula">xᵀz / 4 = ½　·　分差 = ${r}² × 2 / √4</div>`,'mid'),box('Softmax 分给目标键的概率',`<div class="num green">${(100*p).toFixed(1)}%</div><div class="bar"><div style="width:${p*100}%"></div></div><div class="formula">e<sup>${g}</sup> / (e<sup>${g}</sup> + ${N-1})</div><div class="hint">其余 ${N-1} 个背景键平分剩余概率</div>`,'mid plain'))+foot('相同的内积 2，除以 √4 给出分数 1，除以 4 给出相似度 0.5。下一幕保留这两列。')
+}
+if(i===2){
+s=row(box('输入矩阵 A 的两列与读出符号',cells('h',x)+cells('h′',z)+cells('a',a)+'<div class="formula center">hᵀh′ / 4 = ½</div>','mid'),box('假设第一张从 0 变成 −0.2',stats(['第一张初值','0'],['第二张初值','−0.5'])+'<b>第二张训练后是多少？</b>'+group(['还没选','−0.5','−0.6','−0.7'])+`<div>${mode?'你的猜测已选中。你还想知道哪个条件？':'先讨论，再举手。每组只选一个答案。'}</div>`+btn('揭开缺的条件','show=!show;draw()',show),'mid plain'))+foot(show?'只知道第一张的变化，答案不唯一。先保留猜测，到「改哪一层」检验。':'输入卡片 ξ₁ 和 ξ₂ 正交，取出来的两列却有三个坐标同号。')
+}
+if(i===3){
+let h=mode===2?[0,2,0,0]:[0,0,2,0],k=mode?[1,1,0,1]:[1,0,1,1],prod=h.map((v,j)=>v*k[j])
+s=group(['原始配对','只换右列第 2、3 项','左右两列一起换'])+row(box('经过 W 和 ReLU，两列输出按坐标对齐',cells('左列',h)+cells('右列',k)+cells('乘积',prod),'mid'),box('传给下一层的交叉平均',`<div class="num blue">${prod.reduce((a,b)=>a+b)/4}</div><div class="formula">(${prod.join(' + ')}) / 4</div>${stats(['左列均值','0.50'],['右列均值','0.75'])}`,'plain mid'))+foot('Tensor Programs 要记住同一行里谁和谁配对。各列的均值、方差与直方图在三种状态下都相同。')
+}
+
+if(i===4){
+const corr=[.5,1,0,-1][mask],initial=mask?0:-.5,p=show&&mode?-.2*corr:0
+s='<div class="line">'+group(['只改 A · 输入','只改 B · 共享层','只改 C · 读出'])+group(['原卡片','同向','正交','反向'],mask,'mask')+btn(show?'恢复初值':'播放一步更新','show=!show;draw()',!show)+'</div>'+row(box('两条路径在哪一层相遇？',svg(578,206,[0,1].map(j=>{let y=52+102*j,c=j?teal:blue;return text(23,y+6,'ξ'+(j?'₂':'₁'))+line(45,y,550,y,c,3)+[112,292,461].map((v,m)=>`<rect x="${v-44}" y="${y-26}" width="88" height="52" rx="10" fill="${m===mode&&(!j||mode)?c:'#fff'}" stroke="${c}" stroke-width="2"/><text x="${v}" y="${y+7}" text-anchor="middle" style="font-size:20px;fill:${m===mode&&(!j||mode)?'white':c}">${m?['','B','C'][m]:'A'+(j?'₂':'₁')}</text>`).join('')+dot(550,y,6,c)}).join('')+line(292,78,292,128,ink,2,'4 4')+line(461,78,461,128,ink,2,'4 4'))+`<div class="center">学习率 ${[0.8,0.2,0.05][mode]}　·　hᵀh′ / 4 = ${fmt(corr)}</div>`,'plain'),box('预测位置　·　沿横轴向左表示减小',svg(470,190,[0,1].map(j=>{let y=40+78*j,v=j?initial:0,w=j?p:show?-.2:0,X=t=>312+400*t;return line(72,y,432,y)+text(12,y+5,j?'f₂':'f₁')+dot(X(v),y,8,'#b4c3d5')+`<circle cy="${y}" cx="${X(v+w)}" r="11" fill="${j?teal:blue}"><animate attributeName="cx" from="${X(v)}" to="${X(v+w)}" dur=".7s" /></circle>`}).join('')+Array.from({length:10},(_,j)=>text(432-j*40,167,fmt((3-j)/10,1))).join(''))+stats(['第一张',show?'−0.2':'0'],['第二张',fmt(initial+p)]),'mid'))+foot(show&&mask&&mode?'换成 '+['','h','(1, 1, 1, 1)ᵀ','−h'][mask]+' 后，第二张从 0 出发。Δf₂ = −0.2 × ('+fmt(corr)+') = '+fmt(p)+'。':show?['只改 A 的第一列，第二张查的是另一列。它完全没动。','ΔB 乘 h′ 时只累加出一半。第二张也跟着下降了 0.1。','读出层同样被两张共享。这里 B = I，两列的内积仍然是 2。'][mode]:'先选一层，再按播放。蓝点参与训练，绿点只观察。虚线表示两条路径共用同一个矩阵。')
+}
+if(i===5){
+s=`<div class="line">${player(200)}<div class="opts">神经元 <input id="unit" type="range" min="1" max="512" value="${unit}" oninput="unit=+this.value;paint()"> <b id="uid"></b></div><span class="pill">第 <span id="frame"></span> 步</span></div>
+<div class="row" style="gap:12px"><div class="plot"><canvas width="2312" height="652" id="cv" style="width:1156px;height:326px"></canvas></div></div>`+foot('左边看零响应线是否转向竖直，中间看整层，右边看未训练过的切片。橙色虚线是冻结 NTK 的预测。')
+}
+if(i===6){
+let d=4*2**mode
+s='<div class="line">'+group(['4 维','8 维','16 维','32 维'])+btn(show?'遮住答案':'揭开学习率','show=!show;draw()',!show)+'</div>'+row(box('当前宽度 d = '+d+'　·　每一行都从同一组权重开始',table(['方向','乘子 s','实际步长','Δf₂'],[['SGD','1',.2],['Adam 首步',d,.2/d],['原始 Muon',1,.2],['带形状因子的 Muon',fmt(.2*Math.sqrt(d),4),1/Math.sqrt(d)]].map(v=>[v[0],v[1],show?fmt(v[2],5):'？',show?'−0.1':'？'])),'plain'),box('写在黑板上','<div class="formula">P = ahᵀ/d<br>Ph = a　·　Ph′ = a/2</div><div class="sep"></div><div class="formula blue">U = sP<br>η<sub>B</sub> × s = 0.2</div>','narrow mid'))+foot('这里恰好是秩一、各元素等幅的首步。比较乘在同一个 P 前的系数，切勿把表里的步长直接当成推荐值。')
+}
+if(i===7){
+const G=D.scan[mode],best=k=>G[k].map(v=>v[0]).indexOf(Math.min(...G[k].map(v=>v[0]))),b=best(0),u=best(wid),X=j=>88+69*j,Y=v=>Math.max(15,Math.min(232,12-52*Math.log10(v)))
+let g=[0,-1,-2,-3,-4].map(n=>line(80,Y(10**n),720,Y(10**n))+text(66,Y(10**n)+5,['1','0.1','0.01','0.001','0.0001'][-n],'end')).join('')+line(X(b),15,X(b),231,ink,2,'6 6')+G[0].map((v,j)=>text(X(j),251,j-11)).join('')+text(394,276,'log₂ 基准学习率')
+for(let n of show?[0,wid]:[0]){let c=n?teal:blue;g+=`<polyline fill="none" stroke="${c}" stroke-width="3" points="${G[n].map((v,j)=>X(j)+','+Y(v[0])).join(' ')}"/>`+G[n].map((v,j)=>dot(X(j),Y(v[0]),j==best(n)?7:3,c)).join('')}
+s='<div class="line">'+group(['Adam SP','Adam μP','Muon SP','Muon μP'])+'<div class="opts">宽度 <select onchange="wid=+this.value;draw()">'+[64,128,256,512,1024].map((v,j)=>`<option value="${j+1}" ${wid===j+1?'selected':''}>${v}</option>`).join('')+'</select>'+btn(show?'只看 32 维':'揭开宽模型','show=!show;draw()',!show)+'</div></div>'+row(box('验证 MSE　·　蓝线 32 维'+(show?'　绿线 '+32*2**wid+' 维':''),svg(750,285,g),'plain'),box('独立测试集',stats(['窄模型选点','2<sup>'+(b-11)+'</sup>'],['重调选点',show?'2<sup>'+(u-11)+'</sup>':'？'])+'<div class="sep"></div>'+(show?`<div>迁移 MSE　${G[wid][b][1].toPrecision(4)}<br>重调 MSE　${G[wid][u][1].toPrecision(4)}</div><div class="formula green">R = ${(G[wid][b][1]/G[wid][u][1]).toFixed(2)}</div>`:'<p>竖虚线是窄模型选出的基准学习率。宽模型的谷底会向左还是向右？</p>'),'narrow'))+foot('R 比较同一种方法直接迁移和重调的测试误差。比较不同方法的精度时，请看绝对 MSE。')
+}
+if(i===8){
+let d=512*2**mode,r=2**mode,L=12*2**deep
+s='<div class="line">'+group(['512 维','1024 维','2048 维','4096 维'])+group(['12 层','24 层','48 层'],deep,'deep')+'</div>'+row(box('逐组核对外部峰值　·　单位 10⁻⁴',table(['参数组','倍率','新峰值'],[['输入嵌入','1','3.0000'],['隐藏方阵','1 / √'+r,(3/Math.sqrt(r)).toFixed(4)],['独立读出','1 / '+r,(3/r).toFixed(4)],['归一化增益','1','3.0000']]),'plain'),box('残差支路乘子　·　α = 1',`<div class="num blue">${12/L}</div><div class="formula">12 / ${L}</div><div class="sep"></div>${stats(['宽度比',r],['注意力头数',d/64])}`,'narrow'))+foot('宽度决定这里的逐层学习率倍率，深度按所选规则改变支路系数。这些数值用于启动对照实验。')
+}
+if(i===9){
+s=`<div class="line">${player(11)}<div class="opts">种子 <input type="range" min="0" max="31" value="${seed}" oninput="seed=+this.value;paint()"> <b id="uid"></b></div><span class="pill">第 <span id="frame"></span> 步</span></div><div class="row" style="gap:12px"><div class="plot"><canvas width="2312" height="652" id="cv" style="width:1156px;height:326px"></canvas></div></div>`+foot('每种颜色对应一个特征。虚线是单位圆。这里只播放实际保存的 12 个训练时刻，各种子不保证产生同一种形状。')
+}
+$('stage').innerHTML=s;if(i===5||i===9)paint()
+}
+function player(m){return `<div class="opts"><button id="play" class="primary" onclick="play()">播放</button><input id="slice" aria-label="训练时刻" type="range" min="0" max="${m}" value="${frameNo}" oninput="stop();frameNo=+this.value;paint()"><button onclick="stop();frameNo=0;paint()">归零</button></div>`}
+function play(){if(timer){stop();paint();return}let m=i===5?200:11;if(frameNo===m)frameNo=0;timer=setInterval(()=>{frameNo++;if(frameNo>=m)stop();paint()},i===5?52:680);paint()}
+function paint(){
+let c=$('cv').getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,1156,326)
+const label=(x,y,t,co=ink,f=17)=>{c.fillStyle=co;c.font='500 '+f+'px "Noto Sans CJK SC",sans-serif';c.textAlign='center';c.fillText(t,x,y)}
+const path=(pts,color,w=1,dash=[])=>{c.strokeStyle=color;c.lineWidth=w;c.setLineDash(dash);c.beginPath();pts.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y));c.stroke();c.setLineDash([])}
+const spot=(x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+$('slice').value=frameNo;$('play').textContent=timer?'暂停':'播放';$('frame').textContent=i===5?frameNo:D.times[frameNo];$('uid').textContent=i===5?unit:seed
+if(i===9){
+[5,9,13].forEach((p,j)=>{let x=195+j*380,y=180;label(x,28,'特征出现率 '+D.prob[p].toFixed(2),ink,20)
+path([[x-145,y],[x+145,y]],gray);path([[x,y-136],[x,y+136]],gray)
+c.beginPath();c.arc(x,y,110,0,2*Math.PI);c.setLineDash([5,5]);c.strokeStyle=gray;c.stroke();c.setLineDash([])
+let cols=[teal,blue,orange,'#905fbf','#c12858']
+for(let r=0;r<5;r++){let tr=D.geo[seed].slice(0,frameNo+1).map(v=>[x+110*v[p][0][r],y-110*v[p][1][r]]),pt=tr.at(-1);path(tr,cols[r]+'66',1.6,[4,3]);path([[x,y],pt],cols[r],3);spot(...pt,6,cols[r])}})
+return}
+label(228,23,'单个神经元 · 输入平面',ink);label(528,23,'整层 · 512 个权重',ink);label(914,23,'沿 x₂ = 0 切开',ink)
+for(let j=0;j<2;j++){
+let cy=104+j*148,base=(frameNo*2+j)*1024,q=base+(unit-1)*2,u=weights[q]/10000,v=weights[q+1]/10000
+label(61,cy,j?'p = 1':'p = ½',j?teal:blue,20)
+for(let yi=-62;yi<62;yi+=2)for(let xi=-62;xi<62;xi+=2){let f=Math.tanh((xi*u-yi*v)/62);c.fillStyle=f>0?'rgba(200,64,31,'+f+')':'rgba(26,84,169,'+-f+')';c.fillRect(228+xi,cy+yi,2,2)}
+c.strokeStyle=gray;c.strokeRect(166,cy-62,124,124)
+let m=Math.max(Math.abs(u),Math.abs(v),.00001);path([[228-v/m*62,cy-u/m*62],[228+v/m*62,cy+u/m*62]],ink,1.7)
+label(340,cy-14,'w₁ '+u.toFixed(2),ink,14);label(340,cy+12,'w₂ '+v.toFixed(2),ink,14)
+path([[408,cy],[648,cy]],gray);path([[528,cy-67],[528,cy+67]],gray)
+for(let k=0;k<512;k++){let n=base+2*k;spot(528+weights[n]*.00285,cy-weights[n+1]*.00285,1.85,k<256?'#2456b077':'#d35b2288')}
+c.strokeStyle=ink;c.lineWidth=1.5;c.beginPath();c.arc(528+u*28.5,cy-v*28.5,5,0,2*Math.PI);c.stroke()
+path([[710,cy],[1110,cy]],gray);path([[910,cy-64],[910,cy+64]],gray)
+let plot=(vals,col,w,dash)=>path(vals.map((v,k)=>[710+k*10,cy-66*v]),col,w,dash)
+plot(Array.from({length:41},(_,k)=>.8*Math.tanh(2*(k-20)*.0495)),ink,2)
+plot(D.curves[frameNo][j+1],j?teal:blue,3)
+plot(D.curves[frameNo][0],orange,2.3,[7,5])
+}label(771,24,'目标',ink,14);label(1045,24,'冻结核',orange,14);label(1107,24,'网络',teal,14)
+}
+function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
+function notes(){stop();if(i===5||i===9)paint();let L=lessons[i];$('help').innerHTML=`<div class="line"><b>教师提示　${L[4]} 分钟</b><button onclick="$('help').close()">关闭 Esc</button></div><h3 style="margin-top:18px">${L[2]}</h3><p><b class="blue">手写　</b>${L[5]}</p><p><b class="blue">互动　</b>${L[6]}</p><p><b class="blue">衔接　</b>${L[7]}</p><small>← → 切换场景　·　空格播放或揭晓　·　R 复位当前幕　·　F 全屏</small><p>${btn('打印教师安排和填空纸','sheet(false)')}</p>`;$('help').showModal()}
+function sheet(one=true){stop();$('help').close();document.body.classList.toggle('only',one);window.print()}
+onkeydown=e=>{if($('help').open||e.altKey||e.ctrlKey||e.metaKey)return;let k=e.key.toLowerCase();if(k==='t')notes();if(k==='f')full();if(k==='r')go(i);if(['INPUT','SELECT'].includes(e.target.tagName)&&k.startsWith('arrow'))return;if(k==='arrowright')go(i+1);if(k==='arrowleft')go(i-1);if(k===' '){e.preventDefault();if([5,9].includes(i))play();else if([2,4,6,7].includes(i)){show=!show;draw()}else{mode=(mode+1)%([0,1,8].includes(i)?4:3);draw()}}}
+$('print').innerHTML=[0,5].map(start=>`<section><small>优化算法　/　90 分钟选讲　·　教师用　${start?2:1} / 2</small><h2>${start?'从训练回放到真实配置':'从两张卡片到一次共享更新'}</h2><p>${start?'若只剩 20 分钟，保留第 6、7、9 幕。实测与特征几何用作课后练习。':'黑板左侧留向量，中间写当场推导，右侧留学生预测。先发第 3 页，投影不要提前揭晓。'}</p>${lessons.slice(start,start+5).map((q,j)=>`<h3>${q[4]} 分钟　${q[0]}　·　讲义第 ${q[1]} 页</h3><p><b>手写　</b>${q[5]}</p><p>${q[6]} ${q[7]}</p>`).join('')}<div class="sep"></div><p><b>板书核对　</b>${start?'4 维与 8 维的步长依次为 SGD 0.2、0.2，Adam 0.05、0.025，原始 Muon 0.2、0.2，已乘形状因子的 Muon 0.5、0.35355。':'内积为 2，除以 4 得 0.5。初始预测是 0 和 −0.5。ΔB 首行为 (−0.05, −0.05, 0.05, 0.05)。只改 A、B、C 时，第二张新预测依次为 −0.5、−0.6、−0.6。'}</p><p style="margin-top:5mm;color:#52708b">← → 翻幕　/　空格揭晓或播放　/　R 复位　/　T 提示　/　F 全屏</p></section>`).join('')+`<section><small>优化算法　/　学生填空纸　　　　　　　　　姓名 ___________________</small><h2>两张卡片，一次更新</h2><p>ξ₁、ξ₂ 分别选出 A 的第一列和第二列。每次试验先回到初值，只有第一张有标签。</p><p class="formula">h = (1, 1, −1, −1)ᵀ　 h′ = (1, 1, −1, 1)ᵀ　 a = (1, −1, 1, −1)ᵀ</p><p class="formula">A = [h, h′]　 B = I　 C = aᵀ/4　 f = CBAξ　 y₁ = −1</p><h3>①　先猜，再按行相乘</h3><p>hᵀh′ = ______　 hᵀh′ / 4 = ______　 f₁ = ______　 f₂ = ______</p><p>第一张的预测下降 0.2，第二张将变成多少？还需要知道什么？</p><div class="blank"></div><h3>②　每次只更新一层，填入新预测</h3>${table(['SGD 更新层','学习率','新的 f₁','新的 f₂'],[['输入 A','0.8','',''],['共享 B','0.2','',''],['读出 C','0.05','','']])}<p>损失取 (f₁ − y₁)² / 2。请写出 ΔB 第一行，再分别乘两列。</p><div class="blank"></div><h3>③　复制坐标，从 4 维到 8 维</h3><p>只更新 B。让第一张的预测仍下降 0.2，填写实际学习率。忽略衰减和 Adam 的 ε。</p>${table(['方向','4 维','8 维'],[['SGD','',''],['Adam 首步','',''],['原始极因子','',''],['极因子已乘 0.2√d','','']])}<h3>④　离开教室前</h3><p>将第二列换成 −h，只更新 B。第二张的预测增加还是减少？为什么？</p><div class="blank"></div></section>`
+go(0)
+</script></html>

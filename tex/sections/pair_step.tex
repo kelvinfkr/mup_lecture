@@ -1,0 +1,30 @@
+\clearpage\subsection*{揭开第二张卡片：没有标签，预测也会变}\label{pair:step}
+\pdfbookmark[2]{第二张卡片的预测为什么改变？}{pairstep}
+回到第~\pageref{pair:begin} 页。固定 $A,C$，只用第一张卡片更新 $B$。先沿着读出反传一次，算出上一页留作已知量的 $\delta$：
+\[
+ \delta=\frac{\partial\ell}{\partial u_1}=C^\top e
+ =\frac14(1,-1,1,-1)^\top=\frac{a}{4}.
+\]
+上一页把 $1/d$ 放进步长。这次平均读出已经给了一个 $1/d$，SGD 直接取 $\eta_B=0.2$。写出第一行，再由符号补齐另外三行：
+\[
+ G_B=\delta h^\top=\frac14
+ \begin{pmatrix}
+ 1&1&-1&-1\\-1&-1&1&1\\1&1&-1&-1\\-1&-1&1&1
+ \end{pmatrix},
+ \qquad \Delta B=-0.2G_B .
+\]
+\textbf{先右乘。} 更新矩阵 $\Delta B$ 的第一行乘 $h$ 得 $-0.05(1+1+1+1)=-0.2$，乘 $h'$ 得 $-0.05(1+1+1-1)=-0.1$。于是
+\[
+ \Delta u_1=-0.2a,\qquad \Delta u_2=-0.1a .
+\]
+\textbf{再读出。} 因为 $Ca=a^\top a/4=1$，两列的变化直接传到预测。
+\begin{center}\small
+\begin{tabular}{lrrrr}\toprule
+卡片 & 旧预测 & 与训练列的内积除以 $d$ & 预测变化 & 新预测\\\midrule
+参与训练 & 0 & 1 & $-0.2$ & $-0.2$\\
+只观察 & $-0.5$ & $1/2$ & $-0.1$ & $-0.6$\\\bottomrule
+\end{tabular}
+\end{center}
+\textbf{为什么只知道第一列的变化还不够？} 若改成只更新 $A$，令 $\Delta A=[-0.2a,0]$，第一张卡片同样得到 $-0.2$，第二张仍为 $-0.5$。两次的区别在于第二张卡片是否也经过改动的参数。
+
+\take{把结果写回第一张表}{对共享层 $B$，两张卡片的预测增量正好是 $-0.2$ 乘 $K$ 的第一列。若两张卡片都有标签，就要把 $K$ 的两列按各自误差加起来。}

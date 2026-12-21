@@ -1,0 +1,197 @@
+\section{先把旧配置拆成四个决定}\label{route:code}
+\begin{lstlisting}
+# A: known baseline
+adam = dict(lr=3e-4, betas=(0.90, 0.95),
+            eps=1e-8, weight_decay=0.10)
+# B: candidate for dense hidden matrices only
+muon = dict(lr=3e-4, momentum=0.95,
+            weight_decay=0.10, scale="match_rms")
+\end{lstlisting}
+A 和 B 的学习率相同。要判断这行数能否照抄，先看方向如何缩放。$\eta=3\times10^{-4}$ 是峰值。默认从同一份初始化重跑，稍后另讲训练中途切换。
+
+\begin{enumerate}
+\item \textbf{谁换？} 先按模块名列出注意力和前馈层的稠密线性映射。词嵌入、输出头、偏置和归一化参数保留在原 AdamW 组，沿用各组原有的衰减设置。专家矩阵单独登记。共享参数只更新一次。
+\item \textbf{方向怎样形成？} AdamW 的一阶、二阶状态逐元素计算。Muon 先在时间上累积梯度，再处理矩阵的奇异值。这里用普通动量 $0.95$ 作为候选，不能把两个 beta 合并成这个数。
+\item \textbf{一步写入多少？} 在旧模型预热结束后的稳定区间记录每个矩阵的方向 RMS，比较中位数及高分位。初试可取 $0.2$，拿到真实记录后换成实测量。
+\item \textbf{旧权重保留多少？} 比较每一步的 $1-\eta_t\lambda$。如果实现把学习率乘了形状因子，要检查该因子是否也乘到了衰减项。
+\end{enumerate}
+
+\take{先算一笔账}{峰值时若 $u=0.2$，新写入的元素 RMS 为 $6\times10^{-5}$。旧参数在峰值这一步保留 $0.99997$。假设一直保持峰值，走一万步后，初始权重的直接系数为 $0.99997^{10000}\approx0.741$。这两个量分别约束一次更新和整段训练。}
+\chaptercase{从一个对角矩阵算出 Muon 学习率}
+\subsection{方向、秩与缩放}
+给定动量 $M_t=\mu M_{t-1}+G_t$，$M_0=0$。若 $M=P\Sigma Q^\top$ 为紧致奇异值分解，定义 $O=\mathrm{polar}(M)=PQ^\top$。只保留非零奇异值对应的列，零矩阵返回零。取 $M=\diag(100,1)$，则 $O=I_2$，元素 RMS 为 $1/\sqrt2$。对比将 $M$ 除以最大奇异值，后者仍将第二个方向压小一百倍。
+\[
+ \|O\|_F^2=\tr(QP^\top P Q^\top)=r,\qquad
+ \RMS(O)=\sqrt{\frac r{mn}}.
+\]
+当 $r=\min(m,n)$ 时，结果就是 $1/\sqrt{\max(m,n)}$。这解释了 Moonlight 的形状因子 $s=0.2\sqrt{\max(m,n)}$。
+
+\begin{center}\small
+\begin{tabular}{lrrr}
+\toprule
+形状 & $\RMS(O)$ & $s$ & $\RMS(sO)$\\\midrule
+$2\times2$ &0.70711&0.28284&0.2\\
+$64\times64$ &0.125&1.6&0.2\\
+$512\times512$ &0.04419&4.5255&0.2\\
+$4096\times4096$ &0.015625&12.8&0.2\\
+$16384\times4096$ &0.0078125&25.6&0.2\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{warning}[只有一条活跃方向时]
+将 $M$ 的第二个奇异值改成零，$O=\diag(1,0)$，元素 RMS 降为 $1/2$。缩放后约为 $0.1414$。若一个 $4096$ 阶方阵只有 $64$ 个非零奇异值，缩放后是 $0.2\sqrt{64/4096}=0.025$。若再强行乘八倍以补足 RMS，活跃方向的作用也会放大八倍。
+\end{warning}
+
+\subsubsection*{为什么可以把小方向放大一百倍？}
+沿用 \href{https://jeremybernste.in/modula/faq/}{Jeremy Bernstein 的谱范数小例子}，把问题倒过来。若一步写成 $-U$，要求任意单位输入的位移不超过 1，怎样让一阶下降量最大？取本页的 $M$ 作梯度，则
+\[
+ \|U\|_{\rm op}\le1\quad\Longrightarrow\quad
+ \langle M,U\rangle_F=100U_{11}+U_{22}\le101 .
+\]
+取 $I$ 恰好达到上界。把 $M$ 整体除以 100 只得到 $100.01$。第二个方向与第一个方向正交，把它用足并不增加最坏位移。再把 $M_{22}$ 改成零，$I$ 和 $\diag(1,0)$ 同样最优。紧致极因子在没有梯度的方向上选择不动。
+
+\clearpage
+\subsection{从同一个方向得到两套参数}
+先用刚算出的极因子做更新。接口甲先乘 $s$ 再做更新，接口乙直接输出 $O_t$。逐项比较
+\begin{align}
+ W'&=(1-\eta\lambda)W-\eta sO_t,\\
+ W'&=(1-\eta_{\rm raw}\lambda_{\rm raw})W-\eta_{\rm raw} O_t.
+\end{align}
+若两边使用相同方向、相同动量状态，且 $s$ 为这一组的固定正数，则
+\[
+ \boxed{\eta_{\rm raw}=s\eta,\qquad \lambda_{\rm raw}=\lambda/s.}
+\]
+注意，若某接口在内部用原学习率衰减、仅放大数据更新，外部再除一次 $\lambda$ 就错了。检查实际算式比猜参数名可靠。
+
+\plotfig{retention}{左图为换算后的原始学习率。右图取形状因子 12.8，比较同时换算和漏掉衰减换算时的初值保留率。}
+
+\pagecase{在真实形状上验算}
+对 $4096\times4096$ 的投影，$s=12.8$。设 $\eta=3\times10^{-4},\lambda=0.1$。未缩放的实现需要 $\eta_{\rm raw}=0.00384,\lambda_{\rm raw}=0.0078125$。若忘记除以 $s$，一万步后初值保留比例从 $0.741$ 降到约 $0.0215$。即使首步方向完全一样，后面的轨迹也会大不相同。
+
+\begin{lstlisting}
+import numpy as np
+eta, wd, s = 3e-4, 0.1, 12.8
+W = np.array([[2., 1.], [0., -3.]])
+O = np.eye(2)  # one block, scale taken from full layer
+A = (1-eta*wd)*W - eta*s*O
+B = (1-(eta*s)*(wd/s))*W - (eta*s)*O
+np.testing.assert_allclose(A, B)
+\end{lstlisting}
+此处用小矩阵检查标量系数，形状因子来自上面的 4096 阶层。实际模型里 $W_Q$ 和 $W_{\rm up}$ 的 $s$ 可能不同，须分组换算。若学习率有预热与尾段，整个 $\eta_t$ 序列都要乘 $s$。
+
+\plotfig[0.78]{wd}{Moonlight，图 2。比较 AdamW、无衰减 Muon 和有衰减 Muon。读图时先在同一优化器内部比较，再看跨优化器差距。}
+\take{可迁移的是什么}{两套 Muon 实现之间可以逐项验证等价性。跨 AdamW 和 Muon 只能匹配选定的统计量。先按第~\pageref{route:state} 页分组即可试跑。下面分别检查极因子近似和旧方向 RMS 这两个假设。}
+
+\pagecase{有限步矩阵迭代改变多少？}
+两套代码已经对齐了系数。若方向只近似算出，还能对齐吗？若 $M=0$ 直接返回零。为便于手算，非零时采用三次 Newton--Schulz 示例，先取 $X_0=M/\|M\|_F$，再用
+\[
+ X_{k+1}=\tfrac12 X_k(3I-X_k^\top X_k).
+\]
+若 $X=P\Sigma Q^\top$，则 $XX^\top X=P\Sigma^3Q^\top$。所以每步只需跟踪 $p(x)=(3x-x^3)/2$。注意 $1-p(x)=(1-x)^2(2+x)/2$。靠近 1 时误差快速减小，小值附近每步最多放大 $1.5$ 倍。
+
+\tryit{五步误差}{回到 $\diag(100,1)$。归一化后的第二个奇异值为 $1/\sqrt{10001}$，依次变为约 $0.0150,0.0225,0.0337,0.0506,0.0758$。第一个奇异值接近 1。于是五步输出的 RMS 约 $0.5014$，离满秩极因子的 $0.7071$ 仍很远。}
+
+一般地，令 $\tilde\sigma_i$ 表示实际迭代后奇异值。定义 $r_{\rm num}=\sum_i\tilde\sigma_i^2$，则
+\[
+ \RMS(sX_K)=0.2\sqrt{r_{\rm num}/\min(m,n)}.
+\]
+该式是范数恒等式。$r_{\rm num}$ 不是代数秩，允许某些奇异值超过 1。换成五次多项式、分块、低精度或不同预归一化，均应在形状缩放后重新测量。
+\tryit{实际能量与代数秩差多少}{这个例子中 $r_{\rm num}\approx1+0.0758^2=1.00575$。乘以 $0.2\sqrt2$ 后，方向 RMS 约为 $0.14183$，刚超过秩一极限 $0.14142$。代数秩为二，却离满秩极因子的目标 $0.2$ 很远。}
+还可以反向检查。看到一层更新 RMS 偏小，先记录正交化前后的同一组奇异值。若输入本身只有少量非零方向，增加迭代次数无法创造新的方向。若非零小值很多却没被放大到目标附近，才值得改变迭代次数或多项式。
+
+
+\pagecase{同样做两次矩阵迭代，能否把第一步走得更大？}
+刚才的三次式 $p(x)=(3x-x^3)/2$ 在 1 附近很准，在 0 附近只放大 1.5 倍。若只给两轮计算，可让第一轮铺开奇异值，第二轮再把它们推近 1。苏剑林在\href{https://kexue.fm/archives/10922}{《msign 算子的 Newton--Schulz 迭代（上）》}介绍了逐轮选系数的思路。下面自行构造一个能手算的区间。
+
+先只管 $x\in[1/2,1]$。找奇三次式 $g(x)=ax-bx^3$，要求 $g(1/2)=g(1)=1$，解得 $a=7/3,b=4/3$。两端准了，中间却高了。由 $g'(x)=(7-12x^2)/3$，
+\[
+ x_*=\sqrt{7/12},\qquad M=g(x_*)\approx1.18808 .
+\]
+再整体乘 $t$，让端点欠量等于中间超量。解 $1-t=tM-1$ 得 $t=2/(1+M)$。于是第一步
+\[
+ q(x)=t g(x)\approx2.13277x-1.21873x^3
+\]
+将整个区间送入 $[0.91404,1.08596]$。第二步再用 $p$。由 $1-p(y)=(1-y)^2(2+y)/2$，最坏误差小于 $0.0115$。
+\plotfig{poly}{左图看第一轮如何容许少量过冲，右图比较两轮后的误差。阴影为设计区间，横轴是归一化后的奇异值。}
+
+\pagecase{为什么不能把这组系数直接写进训练代码？}
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$x$&$p(x)$&$q(x)$&$p(p(x))$&$p(q(x))$\\\midrule
+0.01&0.0150&0.0213&0.0225&0.0320\\
+0.50&0.6875&0.9140&0.8688&0.9892\\
+1.00&1.0000&0.9140&1.0000&0.9892\\\bottomrule
+\end{tabular}
+\end{center}
+若用 Frobenius 范数归一化，奇异值平方和等于 1。至多四个奇异值能达到 $1/2$。对 $I_{4096}$，初始奇异值全部为 $1/64$，一个都不在设计区间内。对秩一矩阵，唯一非零值恰为 1，原来的 $p$ 已经精确，换成 $q$ 反倒引入误差。
+
+\subsubsection*{同一多项式，怎样少算一次大矩阵？}
+对 $X\in\R^{m\times n}$，$(XX^\top)X=X(X^\top X)$。因此可以只形成较小的那个方阵。若 $m=4n$，按乘加次数计，左结合约为 $2m^2n$，右结合约为 $2mn^2$，相差四倍。Gram 矩阵的元素数相差十六倍。两个数字都不能直接当作实测加速比。
+\begin{lstlisting}
+def cubic(X, a, b):
+    if X.shape[0] <= X.shape[1]:
+        return a*X - b*((X @ X.T) @ X)
+    return a*X - b*(X @ (X.T @ X))
+\end{lstlisting}
+\take{实际选择的次序}{先测归一化后的谱落在哪里，再定拟合区间和迭代次数。最后检查真实精度下方向 RMS 与最大奇异值。分步优化的系统做法见 \textit{The Polar Express}（\paperid{2505.16932}）。现在回到最初的假设：AdamW 的方向 RMS 真有 $0.2$ 吗？}
+
+\clearpage
+\input{sections/moments}
+\subsection{两个看似矛盾的稳态答案}
+设 $\eta=0.0003,\lambda=0.1,b=0.9$。若把每一步更新当作新的独立噪声，均方根估计为 $0.2294\sqrt{0.0003/0.2}\approx0.00889$。保留动量的正相关后，按式~\eqref{eq:p5-theta-main} 得到约 $0.03872$。两者之比约为 $\sqrt{19}$。动量把单次噪声摊薄，也把同一份噪声写入了许多次。
+
+\tryit{脉冲响应}{只在第 1 步给一个单位脉冲。EMA 输出依次为 $0.1,0.09,0.081,\ldots$，前十步总和 $1-0.9^{10}=0.6513$。若训练在第十步结束，还有约三分之一没写进去。实际 Adam 的分母会改变；Muon 的极分解也不线性，不能把这串系数直接解释成最终位移。}
+
+\plotfig{impulse}{一次脉冲留下多长的记忆？左图为每一步的响应，右图为累积量。虚线表示最终累积量 1。}
+
+\chaptercase{迁移旧代码与中途切换有何不同}\label{route:state}
+\subsection{给每个张量确定唯一归属}
+\begin{lstlisting}
+def param_groups(named, dense_ids):
+    seen, hidden, rest = set(), [], []
+    for name, p in named:
+        if not p.requires_grad or id(p) in seen:
+            continue
+        seen.add(id(p))
+        if id(p) in dense_ids:
+            assert p.ndim == 2, name
+            hidden.append(p)
+        else:
+            rest.append(p)
+    assert set(map(id, hidden)).isdisjoint(map(id, rest))
+    return hidden, rest
+\end{lstlisting}
+这里的 \texttt{dense\_ids} 由模型结构显式给出，排除词表和读出层。若某权重同时被多个模块引用，先处理归属冲突，再按对象身份去重。其余参数继续沿用原配置的衰减与免衰减子组。对三维专家张量，按专家切片或用明确支持批量矩阵的算法。
+
+\tryit{合并 QKV 会改变什么}{只取两个行向量 $[1,0]$ 和 $[1,0]$。分开做极分解，拼回后第一列是 $(1,1)^\top$。先拼成矩阵再求紧致极因子，第一列是 $(1,1)^\top/\sqrt2$。分开时每个模块各有一次预算，合并后共享同一个输入方向的预算。对不平行的向量，结果甚至可能不再成比例。}
+
+\pagecase{梯度累积能否借用动量缓冲区？}\label{go:micro}
+令两个微批的平均梯度为 $g_1,g_2$，有效 token 数分别为 3 和 1。目标是用全批平均梯度更新一次普通动量。苏剑林在\href{https://kexue.fm/archives/9512}{《Tiger》}讨论了把梯度累积写进动量的做法。把这个想法移到本讲的普通 Muon，有
+\[
+ M_{\rm new}=\mu M_{\rm old}+\tfrac34g_1+\tfrac14g_2 .
+\]
+只需在窗口开始时乘一次 $\mu$，之后按 token 权重加到同一缓冲区，窗口结束时只取一次极因子。若每个微批都乘 $\mu$，旧动量会多衰减一次，第一批贡献也被压小。
+\begin{lstlisting}
+# Algebraic reference: unscaled, synchronized gradients.
+M *= mu
+for g, nt in micro_gradients:
+    M += (nt / total_tokens) * g
+U = polar(M)
+\end{lstlisting}
+\tryit{差一点就反向}{一维情形取 $M_{\rm old}=1,\mu=0.9,g_1=2,g_2=-9$。正确结果为 $0.9+1.5-2.25=0.15$。每个微批都衰减则为 $0.9(0.9+1.5)-2.25=-0.09$。取符号以后，一边向左，一边向右。}
+\begin{warning}[什么时候应保留独立缓冲区]
+若先混入旧动量，单靠累加结果就无法恢复全批梯度的裁剪系数。若出现溢出需要跳步，已经覆盖的旧动量还要能恢复。Nesterov 变体也可能单独需要当前梯度。上述等式只说明线性累加可复用存储，未处理这些条件时仍按标准流程实现。
+\end{warning}
+这也解释了为何检查点切换要核对历史状态。即使最后一个批次相同，之前的衰减次数不同，保存下来的方向也会不同。
+\clearpage
+\subsection{状态是历史的一部分}
+从零训练时，两个优化器都从零状态起步。若从 AdamW 检查点中途切换，设上一时刻一阶状态是 $m$。只有在动量系数相同、使用同一梯度序列、无特殊裁剪且定义分别是 EMA 与未归一化累加时，才有 $M=m/(1-\mu)$。这只恢复线性动量。二阶矩、方向变换和衰减路径不能这样恢复。
+
+\tryit{错用旧动量的反例}{原始梯度历史为 $1,1$，EMA 系数 $0.9$，状态 $m_2=0.19$。若新算法采用 $0.95$，正确累加为 $1.95$，直接除以 $0.05$ 却得到 $3.8$。反例还可加强：历史 $0,1.9$ 同样给出 $m_2=0.19$，但其新累加是 $1.9$。只看旧一阶矩无法区分两段历史。}
+实际比较可从同一检查点复制三份，分别继续 AdamW、清零隐藏层动量后切换、用切换前额外维护的影子动量切换。采用相同数据与对照窗口，分别记录首步损失跃迁、恢复所需 token 数和恢复后的验证损失。若额外加一段预热，把它作为单独变量。
+\plotfig[0.87]{trace}{Moonlight，图 7。联合观察训练损失、梯度范数、首层注意力最大分数及大分数占比。用曲线定位发生变化的时间，再设计隔离变量的实验。}
+
+\subsection{把迁移方案写成可证伪的预测}
+保持 $s=0.2\sqrt{\max(m,n)}$，在同一小模型上测 $\eta_0/2,\eta_0,2\eta_0$。若先隔离方向步长，按相反比例改 $\lambda$，固定 $\eta\lambda$。随后固定最佳候选的学习率，单独考察衰减。若最优点在边界，先扩展搜索区间。对比每 token 损失和每秒 token 数，分别判断样本效率与时间效率。
+
+同一条训练曲线可能在首步看似相同，百步后才分开。究竟哪些方向在持续积累？下面把标量的 RMS 换成矩阵的谱。

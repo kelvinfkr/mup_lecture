@@ -1,0 +1,30 @@
+\clearpage\subsection*{同两张卡片，哪一步开始偏离初始切线？}\label{pair:ntk}
+\pdfbookmark[2]{同两张卡片的切线预测与真实更新}{pairntk}
+沿用 $A=[x,z]$、$B_0=I$、$y_1=-1$，只更新 $B$。现在给读出前的每一项加上 $\phi=\tanh$，用 $p$ 选择读出的分母：
+\[
+ f_j=d^{-p}a^\top\phi(Bh_j),\qquad p\in\{1/2,1\}.
+\]
+因为 $\tanh$ 是奇函数，仍有 $f_1=0,e=1$。两列全是正负号，激活导数在起点都是 $b=1-\tanh^2(1)\approx0.420$。
+
+\textbf{标量输入换成一整列，步长为什么要多除一个 $d$？} 上一页的标量输入满足 $x^2=1$，这里 $h^\top h=d$。取 $\eta_B=\eta d^{2p-2}$，比上一页的 $\eta d^{2p-1}$ 少一个 $d$。代入得
+\[
+ G_B=d^{-p}b\,ah^\top,\qquad
+ \Delta u_j=-\eta b\,d^{p-1}a\,K_{1j},\qquad K_{1j}=h^\top h_j/d .
+\]
+\textbf{冻结起点导数。} 把 $\Delta u_j$ 送过起点的切线，读出后得到
+\[
+ \Delta f_j^{\rm lin}=d^{-p}b\,a^\top\Delta u_j
+ =-\eta b^2 K_{1j}.
+\]
+这里用到 $a^\top a=d$。有效初始切线核为 $b^2K$。取 $\eta=0.2$，对第一张预测变化约为 $-0.03528$，对第二张仍只有一半。
+
+\textbf{真的更新一次。} 用 $d^{-p}a^\top[\phi(h_j+\Delta u_j)-\phi(h_j)]$ 重新算。下表固定 $d=4$，比较增量，因为第二张的初始读数随 $p$ 改变。
+\begin{center}\small
+\begin{tabular}{lrrr}\toprule
+读出 & $\RMS(\Delta u_1)$ & $\Delta f_1$ & $\Delta f_2$\\\midrule
+初始切线预测 & --- & $-0.03528$ & $-0.01764$\\
+$p=1/2$ & 0.04200 & $-0.03529$ & $-0.01750$\\
+$p=1$ & 0.08399 & $-0.03534$ & $-0.01736$\\\bottomrule
+\end{tabular}
+\end{center}
+头一步的预测增量很接近，内部移动却差了一倍。把每组坐标重复四次，$d=16$，两种位移变成 $0.021$ 和 $0.084$。这只比较一步。下面换用成对初值，让两种读出在所有输入上都从零出发，再看许多步后差距有多大。

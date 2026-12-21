@@ -1,0 +1,126 @@
+\section{课堂练习与解答}
+\subsection{一份 AdamW 日志能决定 Muon 的动量吗？}
+给定 $m_0=v_0=0$，AdamW 的 $\beta_1=0.9$。只知道 $m_2=0.19$。写出全部相容的两步梯度，以及新动量系数 $\mu=0.95$ 时的未归一化累加值。再假设还知道 $\beta_2=0.95$ 与 $v_2=0.0975$，判断是否唯一。
+
+\textbf{解。} 令 $g_1=t$，则 $g_2=1.9-0.9t$，新动量为 $1.9+0.05t$。第二个条件给出
+\[
+ 0.95t^2+(1.9-0.9t)^2=1.95
+ \quad\Longleftrightarrow\quad
+ (t-1)(1.76t-1.66)=0.
+\]
+故 $t=1$ 或 $83/88$，即便保留二阶矩仍有两个解。这解释了为什么重新加载旧优化器状态和重放历史梯度并不相同。
+\subsection{一个二阶矩能否替代整条谱？}
+构造两个 $4\times4$ 矩阵，使 Frobenius 范数都是 2，而一个在某个单位输入方向上的输出是另一个的两倍。比较能量熵、稳定秩和极因子。
+
+\textbf{解。} 取 $A=\diag(2,0,0,0)$，$B=I_4$，方向为 $e_1$。能量分布分别为 $(1,0,0,0)$ 和 $(1,1,1,1)/4$，按自然对数计算熵为 0 和 $\log4$。稳定秩 $\|W\|_F^2/\|W\|_{\op}^2$ 分别为 1 和 4。紧致极因子为 $\diag(1,0,0,0)$ 和 $I_4$。在 $e_1$ 上两者都输出 $e_1$，在 $e_2$ 上前者仍输出零。把非零奇异值压平无法凭空产生缺失方向。
+
+\pagecase{共享矩阵与注意力}
+\textbf{题一。} 高斯矩阵 $W$ 如正文，给定 $u=Wx$，其中 $\|x\|^2=d$。另取 $\|z\|^2=d$ 且 $x^\top z/d=c$。在没有重新生成整个 $W$ 的情况下模拟 $Wz$，再计算 $x^\top W^\top(Wz)/d$ 的条件均值。
+
+\textbf{解。} 写 $z=cx+z_\perp$，其中 $\|z_\perp\|^2=d(1-c^2)$。独立高斯投影给出
+\[
+ Wz\mid u\overset{\rm law}=cu+\sqrt{1-c^2}\,G,\quad G\sim N(0,I_d).
+\]
+归一化回传投影为 $u^\top(Wz)/d$，条件均值 $c\|u\|^2/d$，条件方差 $(1-c^2)\|u\|^2/d^2$。若 $c=1$，给定 $u$ 后已无随机性。若 $c=0$，回传投影有有限宽度波动。
+
+\textbf{题二。} 两行注意力分数分别为 $(101,100,99)$ 和 $(12,0,0)$。分别计算最大概率与熵。若只用阈值 100 监测最大值，会漏掉什么？
+
+\textbf{解。} 从每行减去最大值，第一行得到 $(0,-1,-2)$，第二行为 $(0,-12,-12)$。最大概率分别约为 $0.66524$ 和 $0.999988$。用
+\[
+ H=\log\sum_j e^{s_j}-\sum_j p_j s_j
+\]
+得熵分别约为 $0.8324$ 和 $0.000160$。第一行会触发阈值，第二行已高度集中却不会触发。绝对分数用于跟踪尺度风险，分差和熵用于跟踪概率集中，三者应一起看。
+
+\textbf{追问。} 若在所有分数上加 1000，概率和熵在精确算术下不变。实际实现仍需在取指数前减去最大值，同时注意点积本身是否已溢出。
+
+\textbf{题三。} 第~\pageref{go:max} 页的高斯干扰键有 $M$ 个。若目标归一化内积为 $c>0$，怎样给出一个足够的单头维度？
+
+\textbf{解。} 单键反超的概率至多为 $\exp(-Dc^2/2)$，由并集界，取 $D\ge 2\log(M/\delta)/c^2$ 即可将反超概率控制在 $\delta$ 以内。取 $M=32768,c=1/2,\delta=0.01$，上界给出的充分维度为 121。这个保守界只针对本题的检索模型。
+
+\textbf{题四。} 五边形上只激活两个特征。若相邻的概率为 $q$，其余情况都隔一个顶点，带门槛的期望误差何时小于 1？
+
+\textbf{解。} 由第~\pageref{go:pair} 页，$0.4q+2.2(1-q)<1$ 等价于 $q>2/3$。若每类内均匀抽取，每个特征出现的概率始终为 $2/5$。即使边缘频率一样，谁和谁一起出现仍会左右结果。
+
+\pagecase{从一条代码恢复有效步长}
+\textbf{题一。} 设下投影矩阵有 $d$ 行、$4d$ 列。原实现所用的乘子为 $\max(1,\sqrt{m/n})$。另一个实现使用 $0.2\sqrt{\max(m,n)}$。当 $d=4096$，旧实现学习率为 $0.00256$，衰减字段为 $0.01$。保持极因子和两项系数完全相同，求新字段。
+
+\textbf{解。} 原乘子为 1，新乘子为 $25.6$，故新学习率为 $10^{-4}$，新衰减字段为 $0.256$。核对 $10^{-4}\times0.256=0.00256\times0.01$。若旧实现在衰减时另有独立系数，应直接检查其收缩量。
+
+\textbf{题二。} 沿用 E 的直接读出，假设基准组衰减为 $0.1$，但这次改用独立收缩量除以宽度倍率的实验。求读出和隐藏组的衰减字段。若原来读出免衰减，应如何处理？
+
+\textbf{解。} 两组目标峰值收缩量为 $3\times10^{-5}/8=3.75\times10^{-6}$。分别除以 $3.75\times10^{-5}$ 和 $1.06066\times10^{-4}$，得到 $0.1$ 和约 $0.03536$。原来免衰减的读出仍为零。不要把独立收缩倍率直接当成代码字段的倍率。
+
+\textbf{题三。} 取 $L_0=12,L=48$。若训练引起的各层变化独立且零均值，采用 $s_L=12/L$，希望总变化的 RMS 保持不变，归一化方向的学习率应如何变化？
+
+\textbf{解。} 用下标 0 表示基准，要求
+\[
+ \sqrt Ls_L\eta=\sqrt{L_0}s_{L_0}\eta_0,\qquad
+ \eta/\eta_0=\sqrt{L/L_0}=2.
+\]
+若实际各层高度同向，这个倍率会过大。先在探针批次估计层间相关性，再决定是否将这条规则纳入小范围对照。
+
+\chaptercase{数值复现与读图索引}
+解压源码后，编译讲义只需要 TeX 和已经附带的插图。下面七个程序用于独立复算。解析曲线与训练论文原图分别保存。
+\begin{lstlisting}
+python scripts/transfer.py
+python scripts/checks.py
+python scripts/analytic.py
+python scripts/verify.py
+python scripts/tricks.py
+python scripts/extensions.py
+python scripts/inner_product.py
+\end{lstlisting}
+\texttt{transfer.py} 只用标准库，输出 B 至 E 四组配置以及 WSD 的精确乘积。代码按直接存储、独立读出、固定头维度实现，免衰减组在构造优化器时另行保留。默认每步方向乘子写在 Muon 内部。
+
+\texttt{checks.py} 使用 NumPy 和 Matplotlib，随机种子 2026。它运行成对初始化的双曲正切网络，记录输出、激活变化和切线核，并核对四维 Gram 矩阵、内积标准差与长方形秩一恒等式。直方图的独立复算使用另一段随机序列，样本标准差会略有差异。
+
+\texttt{analytic.py} 按正文公式重画动量响应、初值保留、ReLU 递推、双样本误差模式、Taylor 误差、学习率倍率、输入方向、深度相关、反向传播和调度曲线。横轴标为 Step 时对应优化器更新次数，Layer 或 Depth 表示层号或总层数。
+
+\texttt{verify.py} 逐项检验正文的手算值。它对三组参数分别做中心差分，用小矩阵验证同时更新的结果，并复算 B 至 E 的各组倍率、免衰减例外和逐步收缩乘积。修改基准配置时，先将各参数组原有的学习率和衰减字段分别传给 \texttt{Plan}。
+
+\texttt{tricks.py} 复算区间多项式、谱投影、注意力上界、归一化夹角、绑权读出与两步调度，重画对应的四张图。
+
+\texttt{extensions.py} 核对微批累积、谱上下界、长上下文、绑权、低频词、残差方向及批量缩放，重画四组解析曲线。
+
+\texttt{inner\_product.py} 枚举 16 个键与全部 $16^3$ 种竞争结果，复核分差、绑权和梯度更新，并重画严格反超概率图。
+
+\subsection{用互动页做三次预测}
+在浏览器打开源码包中的 \texttt{muP-Lab.html}。每次只动一个控制量。先把宽度增大四倍，预测三种规则下的位移倍率。然后把输入改成正交，判断另一个样本的表示变化。最后切换到相反输入，比较图中的绝对值与表中的带符号系数。页面中的算式用于展示控制变量的结果，不包含真实模型的运行记录。
+
+\chaptercase{论文、技术报告与推导资料}
+\subsection{优化器、权重谱与注意力}
+\begin{enumerate}\raggedright
+\item \textit{Muon is Scalable for LLM Training}，\paperid{2502.16982}。Moonlight 的衰减对照、能量熵、训练动态和分模块权重谱分别见原文图 2、4、7、9、10。
+\item \textit{Kimi K2: Open Agentic Intelligence}，\paperid{2507.20534}。图 2 和 3 给出分数与训练曲线，图 12 给出小规模消融。MLA 中共享位置键的处理见报告中的 MuonClip 部分。
+\item \textit{Stabilizing Transformer Training by Preventing Attention Entropy Collapse}，\paperid{2303.06296}。关注注意力熵、算子范数和训练不稳定之间的联系。
+\item \textit{Controlling Changes to Attention Logits}，\paperid{2511.21377}。图 1、4 区分降低 QK 学习率与约束注意力分数变化。
+\item \textit{Why Muon Outperforms Adam: A Curvature Perspective}，\paperid{2606.04662}，图 1。用局部二次模型分解单步收益。
+\item \textit{Spectral Allocation: Why Muon Outperforms Adam, and How to Improve Muon}，\paperid{2608.25990}，图 1。比较独立批次上各个谱方向的步长。
+\end{enumerate}
+\subsection{从优化器实现出发的推导}
+苏剑林，科学空间。可对照阅读
+\href{https://kexue.fm/archives/11267}{《为什么 Adam 的 Update RMS 是 0.2？》}与
+\href{https://kexue.fm/archives/11772}{关于 Muon 的 $\max(1,\cdot)$ 乘子分析}。
+关于从稳态转向有限预算，可结合\href{https://kexue.fm/archives/11307}{权重 RMS 的渐近估计}与\href{https://kexue.fm/archives/11459}{滑动平均分析}，并参阅 \paperid{2405.13698} 对衰减时间尺度的实验。正文用列向量表示输入，矩阵一律按输出维在前。
+
+\pagecase{张量程序、宽度与深度}
+\begin{enumerate}\raggedright
+\item Yang，\textit{Tensor Programs II: Neural Tangent Kernel for Any Architecture}，\paperid{2006.14548}。复用转置、反传独立近似及其适用条件。
+\item Yang 与 Hu，\textit{Feature Learning in Infinite-Width Neural Networks}，\paperid{2011.14522}。也称 Tensor Programs IV。比较特征学习与核极限，讨论 abc 参数化。
+\item \textit{Tensor Programs IVb: Adaptive Optimization in the Infinite-Width Limit}，\paperid{2308.01814}。逐坐标自适应优化与时间历史。
+\item Yang 等，\textit{Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer}，\paperid{2203.03466}。本讲使用图 1、4、5、13，分别讨论谷底、超参数、坐标检查及固定头维度的迁移。
+\item \textit{Tensor Programs VI: Feature Learning in Infinite-Depth Neural Networks}，\paperid{2310.02244}。考察残差缩放、特征多样性和支路内深度。
+\item Yang、Simon 与 Bernstein，\textit{A Spectral Condition for Feature Learning}，\paperid{2310.17813}。用矩阵谱范数统一理解不同形状的参数尺度。
+\item Qiu 等，\textit{Hyperparameter Transfer Enables Consistent Gains of Matrix-Preconditioned Optimizers Across Scales}，\paperid{2512.05620}。原图 2、3、4、5、10 对应宽度、分块、深度、预算和替代缩放规则。
+\end{enumerate}
+\textbf{特征叠加。} Elhage 等，\href{https://transformer-circuits.pub/2022/toy_model/index.html}{\textit{Toy Models of Superposition}}。原文研究训练得到的几何结构。第~\pageref{go:sp}--\pageref{go:spend} 页先构造方向，再训练模型，最后固定夹角加宽。第~\pageref{go:learn}--\pageref{go:learnend} 页为本讲独立训练结果，附两组原始权重和判别脚本。第~\pageref{go:poly}--\pageref{go:polyend} 页将独立输入与总强度归一化分开，比较 Adam、精确极因子 Muon 和等长对照。
+
+苏剑林的
+\href{https://kexue.fm/archives/10770}{《初探 MuP》}、
+\href{https://kexue.fm/archives/11340}{《MuP 之上》第一篇}、
+\href{https://kexue.fm/archives/11605}{第二篇}和
+\href{https://kexue.fm/archives/11647}{第三篇}
+分别讨论迁移规律、模型特征、线性层和特殊结构。论文图保留原坐标与实验条件，中文图解中的手算例子、解析曲线及小网络实验按正文给出的假设解读。
+
+
+神经切线核见 Jacot 等，\paperid{1806.07572}。第~\pageref{go:fl} 页的成对初始化实验只训练隐藏层，冻结核使用同一有限宽网络的初始导数。

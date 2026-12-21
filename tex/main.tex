@@ -1,0 +1,93 @@
+\documentclass[12pt,a4paper]{ctexart}
+\input{preamble_2026}
+\newcommand{\plotfig}[3][1]{\par\medskip\noindent\begin{minipage}{\linewidth}\centering\includegraphics[width=#1\linewidth]{figures/#2.png}\par\refstepcounter{figure}\small 图~\thefigure\quad #3\end{minipage}\par}
+\newcommand{\paperid}[1]{\href{https://arxiv.org/abs/#1}{\texttt{#1}}}
+\newcommand{\take}[2]{\begin{keypoint}[#1]#2\end{keypoint}}
+\newcommand{\tryit}[2]{\begin{example}[#1]#2\end{example}}
+\newcommand{\pagecase}[1]{\clearpage\subsection{#1}}
+\newcommand{\chaptercase}[1]{\clearpage\section{#1}}
+\begin{document}
+\hypersetup{bookmarksdepth=3}
+\fancyhead[R]{专题讲义：Muon、Tensor Programs 与 $\mu$P}
+\begin{center}
+{\LARGE\bfseries 大模型训练中的尺度与超参数迁移}\\[0.5cm]
+{\large 从 AdamW 到 Muon，从注意力稳定性到 Tensor Programs 与 $\mu$P}\\[0.35cm]
+{\normalsize 优化算法：从理论到大规模实践（2026 版讲义）}
+\end{center}
+\vspace{0.3cm}
+\begin{abstract}
+一份 512 维、12 层的 AdamW 配置，要迁到 4096 维、48 层的 Muon 模型。先只换优化器，再单独扩宽和加深。每次只问一句话：同一个输入经过这层，训练一步后会改变多少？
+\end{abstract}
+\subsection*{先算一道不需要优化器的题}
+一层只有一个输出 $y=w^\top x$。输入 $x=(1,1,1,1)^\top$。如果四个权重都增加 $0.05$，输出就增加 $0.20$。现在把同一组输入复制一遍，权重也扩成八个。要保持输出变化为 $0.20$，每个权重该增加多少？
+
+\begin{center}
+\begin{tabular}{lrrr}\toprule
+做法 & 输入维数 & 每个权重的增量 & 输出增量\\\midrule
+原模型 & 4 & 0.050 & 0.20\\
+直接照搬 & 8 & 0.050 & 0.40\\
+维持输出变化 & 8 & 0.025 & 0.20\\\bottomrule
+\end{tabular}
+\end{center}
+把八个增量换成四正四负，每个绝对值仍为 $0.025$，输出增量却变成了零。可见，先要知道这些项能不能加到一起，才能决定学习率。
+
+\[
+ \underbrace{\Delta y}_{\text{预测改了多少}}
+ =\underbrace{\Delta w^\top}_{\text{优化器改了什么}}\,
+ \underbrace{x}_{\text{这次送进来的输入}} .
+\]
+\textbf{第一步，固定模型。} 换成 Muon 后，代码里相同的学习率会产生怎样的 $\Delta w$？先看第~\pageref{route:code} 页的两段配置。
+
+\textbf{第二步，放大模型。} 如果更新刚好沿着输入方向，八个数会同向相加。训练为什么会制造这种对齐？第~\pageref{route:cross} 页用一次反向传播算出来。
+
+\textbf{第三步，回到代码。} 第~\pageref{go:plan} 页填完配置表。第~\pageref{route:geometry} 页起再追问，学会一个特征时，为什么连另一个也变了？
+\textbf{课堂演示。} 离线网页每一幕右上角标有页码。第~\pageref{pair:begin} 页先投票，第~\pageref{pair:step} 页揭晓，第~\pageref{pair:opt} 页换算学习率。
+\clearpage
+\setcounter{tocdepth}{1}
+\tableofcontents
+\clearpage
+\setcounter{tocdepth}{3}
+\input{sections/start}
+\clearpage\part{从 AdamW 代码迁移到 Muon}\input{sections/transfer}
+\clearpage\part{从更新的谱到训练后的权重}\input{sections/spectrum}
+\clearpage\part{注意力分数为何失控，怎样约束它}\input{sections/attention}
+\clearpage\part{Tensor Programs：从随机坐标到特征学习}\label{parttp}\input{sections/tp}
+\clearpage\part{最大更新参数化与宽度迁移}\input{sections/width}
+\clearpage\part{深度、训练预算与联合迁移}\input{sections/depth}
+\clearpage\part{特征叠加：学一个特征，另一个会跟着变吗？}\label{route:geometry}
+\input{sections/geometry}
+\clearpage
+\section*{回看九个问题}\addcontentsline{toc}{section}{回看九个问题}
+\begin{center}\small
+\begin{tabular}{p{.75\linewidth}r}
+\toprule
+问题 & 页码\\\midrule
+同一组微批梯度，动量更新次数为何能改变最终方向？&\pageref{go:micro}\\
+把权重除以幂迭代估出的谱范数，能保证结果不超过 1 吗？&\pageref{go:spec}\\
+四个正负号的 16 种组合，有几种能严格胜过目标键？&\pageref{go:len}\\
+同一道题扩到 64 维，32K 个符号键和高斯键的结果一样吗？&\pageref{go:max}\\
+同一份损失，三层为何分别使用 $d$、$1$、$1/d$ 倍的 SGD 步长？&\pageref{go:tp}\\
+训练还没开始，绑权模型为何已经偏好重复输入词？&\pageref{go:emb}\\
+两层串联改为共用输入，怎样预估误差？&\pageref{go:deep}\\
+批量翻四倍，学习率有没有可能只需乘 1.4？&\pageref{go:batch}\\
+从 512 维、12 层扩到 4096 维、48 层，哪些字段真的要改？&\pageref{go:plan}\\\bottomrule
+\end{tabular}
+\end{center}
+\subsection*{遇到同一对向量时，先看分母}
+保留 $x=(1,1,-1,-1)^\top$、$z=(1,1,-1,1)^\top$ 和 $x^\top z=2$，逐步改变读法。
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+翻到哪一页&只改变什么&要判断什么\\\midrule
+\pageref{go:len}--\pageref{go:temp}&随机键换成相关键，再放大两端&分差从哪里来\\
+\pageref{go:max}&增加独立干扰键&最大值能否代表失稳\\
+\pageref{go:tp}&把同一内积写进一次梯度更新&什么量应当保持不变\\
+\pageref{go:emb}&把目标键换成查询自己&为什么读出出现 $1/d$\\
+\pageref{go:sp}--\pageref{go:spend}&先增加独立方向，再复制坐标&加宽能否消除特征干扰\\\bottomrule
+\end{tabular}
+\end{center}
+\take{同一内积的两个除数}{随机抵消时除以 $\sqrt d$ 稳定波动，固定相关时除以 $d$ 稳定读数。}
+\clearpage
+\appendix\phantomsection\addcontentsline{toc}{part}{附录}
+\input{sections/appendix}
+\end{document}
